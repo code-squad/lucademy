@@ -204,7 +204,7 @@ async function connectSheet(email: string) {
   // 방금 저장한 값으로 실제 연결 확인
   process.env.GOOGLE_SHEET_ID = sheetId
   try {
-    const { setupSheets } = await import('../src/db/sheets.ts')
+    const { setupSheets } = await import('../src/server/db/sheets.ts')
     await setupSheets()
     console.log('✔ 연결 성공! 시트에 courses / steps / tasks 탭이 준비되었습니다.')
   } catch (e) {
