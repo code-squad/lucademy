@@ -1,0 +1,19 @@
+{
+  "name": "lucademy",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "setup:google": "tsx scripts/setup-google.ts",
+    "try": "tsx --env-file-if-exists=.env src/try.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "googleapis": "^191.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}
