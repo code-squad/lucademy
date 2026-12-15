@@ -60,7 +60,7 @@ function checkGcloud() {
 
   console.error(`
 ⚠ gcloud(Google Cloud CLI)가 설치되어 있지 않습니다. 아래 방법 중 하나로 설치한 뒤
-  터미널을 새로 열고 다시 실행하세요: npm run setup:google
+  컴퓨를 재시작 하시고 다시 실행해주세요: npm run setup:google
 
 ■ Mac
   · Homebrew가 있다면:
@@ -100,7 +100,7 @@ function ensureLogin(): string {
 // ───────────────────────── 3. 프로젝트 · API · 서비스 계정 · 키
 async function chooseProject(): Promise<string> {
   step(3, '클라우드 프로젝트 준비')
-  const input = await ask('기존 프로젝트 ID를 쓰려면 입력하세요. (엔터: 새로 만들기) > ')
+  const input = await ask('기존 프로젝트 ID를 쓰려면 입력하세요. (빈칸으로 두면 프로젝트를 새로 만듭니다.) > ')
   if (input) {
     if (!gcloud(['projects', 'describe', input]).ok) fail(`프로젝트 "${input}"을(를) 찾을 수 없거나 권한이 없습니다.`)
     console.log(`✔ 기존 프로젝트 사용: ${input}`)
@@ -153,7 +153,7 @@ function createKey(projectId: string, email: string): string {
     ])
     if (!r.ok) {
       if (/disableServiceAccountKeyCreation|constraints/i.test(r.err)) {
-        fail('조직 보안 정책으로 키 발급이 막혀 있습니다. (회사·학교 계정에서 흔함) 개인 Gmail 계정으로 다시 시도하거나 관리자에게 문의하세요.')
+        fail('조직 보안 정책으로 키 발급이 막혀 있습니다. 개인 Gmail 계정으로 다시 시도하거나 관리자에게 문의하세요.')
       }
       fail(`키 발급 실패:\n${r.err}`)
     }
@@ -204,7 +204,7 @@ async function connectSheet(email: string) {
   // 방금 저장한 값으로 실제 연결 확인
   process.env.GOOGLE_SHEET_ID = sheetId
   try {
-    const { setupSheets } = await import('../src/sheets.ts')
+    const { setupSheets } = await import('../src/db/sheets.ts')
     await setupSheets()
     console.log('✔ 연결 성공! 시트에 courses / steps / tasks 탭이 준비되었습니다.')
   } catch (e) {
