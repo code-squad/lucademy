@@ -11,5 +11,5 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/server", "src/shared", "scripts"]
+  "include": ["src/server", "src/shared", "scripts", "netlify/functions"]
 }

@@ -67,6 +67,7 @@ src/
 
 - `scripts/try-sheets.ts`: 시트 연결 확인용 스크립트 (예시 데이터 추가, `npm run try`)
 - `scripts/setup-google.ts`: 구글 클라우드·시트 자동 설정
+- `netlify.toml`, `netlify/functions/api.ts`: Netlify 배포 설정 · Express 앱을 감싼 API 함수 (아래 "Netlify 배포")
 
 ## 디자인 규칙
 관리자 화면은 [A안 목차형 시안](https://claude.ai/artifact/TGb99LtEZHmqzR4Ccnj35B)을 따른다.
@@ -148,6 +149,41 @@ npm run dev
 - API: http://localhost:8787/api (포트 변경: `API_PORT=8788 npm run dev`)
 
 화면에서 `/api/...`로 보낸 요청은 Vite가 API 서버로 넘겨준다.
+
+## Netlify 배포
+화면은 `npm run build`로 만든 `dist/`를 정적 파일로 올리고, API는 `netlify/functions/api.ts`가 Express 앱(`src/server/app.ts`)을 함수 하나로 감싸서 받는다. 로컬과 같은 코드가 돈다. 설정은 모두 `netlify.toml`에 있다.
+
+- `/api/*` → API 함수 (`/.netlify/functions/api/*`)
+- 그 밖의 모든 주소 → `index.html` (화면이 주소를 보고 페이지를 고른다. 새로고침해도 404가 나지 않는다)
+
+### 1. 환경 변수
+Netlify 사이트 설정 → **Environment variables**에 `.env`와 같은 이름·값을 넣는다. 비밀 값이라 `netlify.toml`이나 저장소에는 적지 않는다.
+
+| 이름 | 값 |
+|---|---|
+| `GOOGLE_SHEET_ID` | `.env`와 같은 값 |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `.env`와 같은 값 |
+| `GOOGLE_PRIVATE_KEY` | `.env`의 값을 `\n`이 들어간 한 줄 그대로 (서버가 줄바꿈으로 바꿔 읽는다) |
+| `ADMIN_ID`, `ADMIN_PASSWORD` | 관리자 계정 |
+
+빠뜨리면 API가 500으로 답하고, Netlify의 함수 로그(Logs → Functions)에 빠진 이름이 나온다.
+
+### 2. 올리기
+둘 중 하나.
+
+- **GitHub 저장소에 연결 (추천)**: 저장소에 push한 뒤 Netlify에서 **Add new site → Import an existing project**로 저장소를 고른다. 빌드 설정은 `netlify.toml`을 읽으므로 따로 넣지 않는다. 이후 push할 때마다 자동으로 배포된다.
+- **Netlify CLI로 바로 올리기** (저장소 없이):
+  ```bash
+  npx netlify-cli login
+  npx netlify-cli deploy --build --prod
+  ```
+  처음 올릴 때 새 사이트를 만들지 묻는다. 환경 변수는 CLI로 올리기 전에 사이트 설정에 넣어 둔다.
+
+### 알아 둘 점
+- **시트 준비는 배포된 쪽에서 하지 않는다**: 함수는 요청마다 새로 뜰 수 있어서 서버 시작 때 하던 시트 준비(없는 탭·컬럼 추가)를 건너뛴다. 새 표·컬럼을 추가했으면 로컬에서 `npm run dev`를 한 번 켜서 준비한다.
+- **https 쿠키**: 함수는 Netlify 앞단의 `X-Forwarded-Proto`를 믿도록(`trust proxy`) 되어 있어, https 접속이면 로그인 쿠키에 `secure`가 붙는다.
+- **시트 읽기 한도**: 구글 시트 API는 서비스 계정 하나당 분당 60번 읽기가 한도다. 지금은 화면 하나에 시트를 4번쯤 읽으므로, 사람이 몰리면 429 오류가 날 수 있다.
+- **함수 크기**: `googleapis` 패키지가 모든 구글 API를 담고 있어 함수 묶음이 34MB쯤 된다(Netlify 한도 안). 오래 쉬었다가 첫 요청이 올 때 조금 느릴 수 있다. 시트만 담은 `@googleapis/sheets`로 바꾸면 줄어든다.
 
 ## API
 API도 화면처럼 둘로 나눈다.

@@ -16,8 +16,9 @@ export type Row = Record<string, string>
 
 const { GOOGLE_SHEET_ID, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY } = process.env
 if (!GOOGLE_SHEET_ID || !GOOGLE_SERVICE_ACCOUNT_EMAIL || !GOOGLE_PRIVATE_KEY) {
-  console.error('✖ .env에 GOOGLE_SHEET_ID, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY를 넣어주세요. (README 참고)')
-  process.exit(1)
+  // 프로세스를 끄지 않고 오류를 던진다: 로컬에서는 서버가 이 문구와 함께 멈추고,
+  // Netlify Function에서는 이 문구가 함수 로그에 남는다(환경 변수를 빠뜨렸을 때 바로 알 수 있게).
+  throw new Error('✖ 환경 변수 GOOGLE_SHEET_ID, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY를 넣어주세요. (로컬은 .env, Netlify는 사이트 설정의 Environment variables. README 참고)')
 }
 
 const spreadsheetId = GOOGLE_SHEET_ID

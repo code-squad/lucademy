@@ -1,5 +1,5 @@
 // Express 앱 조립. 서버 실행(listen)은 server.ts에서 한다.
-// (나중에 Netlify 같은 서버리스에 올릴 때 이 app을 그대로 감싸서 쓴다)
+// Netlify에서는 netlify/functions/api.ts가 이 app을 그대로 감싸서 함수로 띄운다.
 import express from 'express'
 import { errorHandler } from './middlewares/error-handler.ts'
 import { notFound } from './middlewares/not-found.ts'
