@@ -1,8 +1,10 @@
-import type { CourseSummary } from '../../../shared/models/index.ts'
+import type { CourseDetail, CourseSummary } from '../../../shared/models/index.ts'
 import { request } from '../../common/api/index.ts'
 
-// 사용자 화면의 코스 API (/api/courses, 서버 routes/user/). 로그인 없이 볼 수 있다.
+// 사용자 화면의 코스 API (/api/courses, 서버 routes/user/). 목록은 로그인 없이, 코스 하나는 로그인해야 볼 수 있다.
 export const catalogApi = {
   /** 공개한 코스 목록 (관리자가 정한 순서) */
   list: () => request<CourseSummary[]>('/courses'),
+  /** 코스 하나 + 목차(스텝·태스크 제목). 로그인한 수강생만(아니면 401), 없거나 비공개면 404 */
+  get: (id: string) => request<CourseDetail>(`/courses/${encodeURIComponent(id)}`),
 }

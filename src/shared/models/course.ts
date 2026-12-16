@@ -23,3 +23,12 @@ export interface CourseSummary {
   stepCount: number
   taskCount: number
 }
+
+/**
+ * 수강생이 보는 코스 한 개: 코스 정보 + 목차(스텝과 태스크 제목).
+ * 태스크 본문은 담지 않는다(목차에는 필요 없고, 태스크 화면에서 따로 받는다).
+ */
+export interface CourseDetail {
+  course: CourseSummary
+  steps: { id: string; title: string; tasks: { id: string; title: string }[] }[]
+}

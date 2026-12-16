@@ -1,0 +1,60 @@
+import type { CourseDetail } from '../../../../shared/models/index.ts'
+import { SkeletonText } from '../../../common/components/index.ts'
+
+type Steps = CourseDetail['steps']
+
+const panel = 'overflow-hidden rounded-xl border bg-card text-card-foreground'
+const stepHead = 'flex items-baseline gap-3 border-b bg-secondary/50 px-5 py-4'
+const taskRow = 'flex items-baseline gap-4 px-5 py-3.5'
+
+// 코스의 목차: 스텝마다 상자 하나, 안에 태스크를 순서대로. 스텝·태스크는 순서대로 듣는 것이라 번호(1, 1.1 …)를 붙인다.
+// 태스크 화면이 생기면 각 줄을 그 화면으로 가는 링크로 바꾼다.
+export function CourseStepList({ steps }: { steps: Steps }) {
+  if (steps.length === 0) return <p className="text-muted-foreground">아직 준비된 스텝이 없어요.</p>
+
+  return (
+    <ol aria-label="스텝 목록" className="flex flex-col gap-5">
+      {steps.map((step, i) => (
+        <li key={step.id} className={panel}>
+          <section aria-labelledby={`step-${step.id}`}>
+            <div className={stepHead}>
+              <span className="shrink-0 text-sm font-semibold text-accent-foreground">스텝 {i + 1}</span>
+              <h2 id={`step-${step.id}`} className="min-w-0 flex-1 text-lg leading-snug font-bold">{step.title}</h2>
+              <span className="shrink-0 text-sm text-muted-foreground">태스크 {step.tasks.length}개</span>
+            </div>
+            {step.tasks.length === 0 ? (
+              <p className={`${taskRow} text-muted-foreground`}>아직 태스크가 없어요.</p>
+            ) : (
+              <ol className="divide-y">
+                {step.tasks.map((task, j) => (
+                  <li key={task.id} className={taskRow}>
+                    <span className="w-8 shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}.{j + 1}</span>
+                    <span className="min-w-0">{task.title}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+// 불러오는 동안: 스텝 상자 두 개
+export function CourseStepListSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-5">
+      {[3, 2].map((rows, i) => (
+        <div key={i} className={panel}>
+          <div className={`${stepHead} text-lg leading-snug`}><SkeletonText className="w-48" /></div>
+          <div className="divide-y">
+            {Array.from({ length: rows }, (_, j) => (
+              <div key={j} className={taskRow}><SkeletonText className={j % 2 ? 'w-40' : 'w-56'} /></div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}

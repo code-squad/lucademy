@@ -1,7 +1,8 @@
 // 사용자 화면에 보여줄 코스 목록(카탈로그). 공개한 코스만 내보낸다.
 import { readRows } from '../db/sheets.ts'
-import type { CourseSummary } from '../../shared/models/index.ts'
-import { listCourses } from './course.repository.ts'
+import type { CourseDetail, CourseSummary } from '../../shared/models/index.ts'
+import { getCourse, listCourses } from './course.repository.ts'
+import { getOutline } from './outline.repository.ts'
 
 /** 공개 코스 목록(관리자가 정한 순서) + 코스마다 스텝·태스크 수. 시트는 표마다 한 번씩만 읽는다. */
 export async function listPublishedCourses(): Promise<CourseSummary[]> {
@@ -24,4 +25,21 @@ export async function listPublishedCourses(): Promise<CourseSummary[]> {
       stepCount: stepCount.get(c.id) ?? 0,
       taskCount: taskCount.get(c.id) ?? 0,
     }))
+}
+
+/** 공개 코스 하나와 그 목차(스텝·태스크 제목). 없거나 초안이면 null. */
+export async function getPublishedCourse(id: string): Promise<CourseDetail | null> {
+  const course = await getCourse(id)
+  if (!course || course.status !== 'published') return null
+  const outline = await getOutline(id)
+  return {
+    course: {
+      id: course.id,
+      title: course.title,
+      description: course.description,
+      stepCount: outline.length,
+      taskCount: outline.reduce((n, s) => n + s.tasks.length, 0),
+    },
+    steps: outline.map((s) => ({ id: s.id, title: s.title, tasks: s.tasks.map((t) => ({ id: t.id, title: t.title })) })),
+  }
 }

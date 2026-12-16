@@ -28,8 +28,8 @@ src/
 │   │   ├── pages/
 │   │   │   ├── HomePage            # / (공개 코스 목록)
 │   │   │   ├── LoginPage           # /login (수강생 로그인)
-│   │   │   └── CoursePage          # /courses/:courseId (로그인한 수강생만. 학습 화면은 아직 준비 중)
-│   │   ├── components/      #     사용자 전용 조각 (위쪽 띠: 로그인 상태 · 코스 카드)
+│   │   │   └── CoursePage          # /courses/:courseId (스텝·태스크 목록. 로그인한 수강생만)
+│   │   ├── components/      #     사용자 전용 조각 (위쪽 띠: 로그인 상태 · 코스 카드 · 스텝·태스크 목록)
 │   │   ├── api/             #     서버 호출 → /api/... (공개 API)
 │   │   └── utils/           #     주소(paths)
 │   └── common/              #   ── 두 화면이 함께 쓰는 것
@@ -53,11 +53,11 @@ src/
 │   │   │   └── users.ts     #       /api/admin/users (수강생 계정)
 │   │   └── user/            #     /api/... 사용자 화면용
 │   │       ├── session.ts   #       /api/session (수강생 로그인·로그아웃)
-│   │       └── courses.ts   #       /api/courses (공개 코스 목록)
+│   │       └── courses.ts   #       /api/courses (공개 코스 목록 · 코스 하나의 목차)
 │   ├── repositories/        #   코스·스텝·태스크·수강생 조회·추가 (시트 값 → 타입 변환)
 │   ├── db/sheets.ts         #   시트 읽기·쓰기 (탭 하나 = 표 하나, 첫 행 = 컬럼 이름)
 │   ├── auth/                #   관리자·수강생 로그인 (서명한 쿠키) · 비밀번호 해시(scrypt)
-│   ├── middlewares/         #   404 · 오류 처리 · 관리자만 통과(requireAdmin)
+│   ├── middlewares/         #   404 · 오류 처리 · 관리자만 통과(requireAdmin) · 수강생만 통과(requireUser)
 │   └── utils/               #   공용 작은 함수 (검증, 정렬)
 └── shared/models/           # 코스·스텝·태스크·수강생 타입 (화면·서버 공용)
 ```
@@ -123,7 +123,7 @@ npm run try
 npm run dev
 ```
 화면과 API가 함께 뜬다.
-- 사용자 화면: http://localhost:5173 (공개한 코스가 카드로 보인다. 코스를 누르면 로그인하지 않았으면 `/login`으로 가고, 관리자가 만들어 준 아이디·비밀번호로 로그인하면 그 코스(`/courses/:id`, 학습 화면은 준비 중)로 돌아온다. 로그인은 14일 유지되고 위쪽 띠의 `로그아웃`으로 끝낸다)
+- 사용자 화면: http://localhost:5173 (공개한 코스가 카드로 보인다. 코스를 누르면 로그인하지 않았으면 `/login`으로 가고, 관리자가 만들어 준 아이디·비밀번호로 로그인하면 그 코스(`/courses/:id`)로 돌아온다. 코스 화면에는 스텝마다 상자 하나씩, 안에 태스크가 순서대로(1.1, 1.2 …) 보인다. 태스크 화면은 아직 없다. 로그인은 14일 유지되고 위쪽 띠의 `로그아웃`으로 끝낸다)
 - 관리자 화면: http://localhost:5173/a (먼저 `/a/login`에서 `.env`의 `ADMIN_ID`·`ADMIN_PASSWORD`로 로그인한다. 로그인은 7일 동안 유지되고 왼쪽 메뉴 아래 `로그아웃`으로 끝낸다 · 관리자 주소는 모두 `/a`로 시작한다 · 코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
   - 태스크를 누르면 목차가 왼쪽으로 밀리고 오른쪽에 태스크 내용(마크다운)이 열린다. `?task=`에 저장되고, 코스 제목 왼쪽의 `←`나 Esc로 닫는다. 좁은 화면에서는 내용만 보이고 태스크 제목 왼쪽의 `←`로 닫는다.
   - 태스크 내용은 블로그 글처럼 읽기 좋게 보여준다(velog 본문 기준: 글 제목 48px, 본문 18px·줄 간격 1.7, 제목 `#` 40px · `##` 32px · `###` 24px · `####` 18px, 굵게 700, 한 줄 최대 768px. 좁은 화면은 본문 16px). 값은 `global.css`의 `--reading-*` 변수로 바꾼다.
@@ -161,6 +161,7 @@ API도 화면처럼 둘로 나눈다.
 | POST | `/api/session` | **사용자용** 수강생 로그인 (`{ loginId, password }`. 아이디는 대소문자 구분 없음. 틀리면 401) |
 | DELETE | `/api/session` | **사용자용** 수강생 로그아웃 |
 | GET | `/api/courses` | **사용자용** 공개 코스 목록 (`id`, `title`, `description`, `stepCount`, `taskCount`. 관리자가 정한 순서) |
+| GET | `/api/courses/:id` | **사용자용** 코스 하나와 목차 (`{ course, steps: [{ id, title, tasks: [{ id, title }] }] }`. 태스크 본문은 담지 않음. 로그인한 수강생만(아니면 401), 없거나 초안이면 404) |
 | GET | `/api/admin/session` | 관리자 로그인 상태 (로그인했으면 `{ id }`, 아니면 401) |
 | POST | `/api/admin/session` | 관리자 로그인 (`{ id, password }`가 `.env`의 관리자 계정과 같으면 쿠키를 붙임) |
 | DELETE | `/api/admin/session` | 관리자 로그아웃 |
