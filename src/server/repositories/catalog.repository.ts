@@ -1,6 +1,6 @@
 // 사용자 화면에 보여줄 코스 목록(카탈로그). 공개한 코스만 내보낸다.
 import { readRows } from '../db/sheets.ts'
-import type { CourseDetail, CourseSummary } from '../../shared/models/index.ts'
+import type { CourseDetail, CourseSummary, TaskDetail } from '../../shared/models/index.ts'
 import { getCourse, listCourses } from './course.repository.ts'
 import { getOutline } from './outline.repository.ts'
 
@@ -41,5 +41,32 @@ export async function getPublishedCourse(id: string): Promise<CourseDetail | nul
       taskCount: outline.reduce((n, s) => n + s.tasks.length, 0),
     },
     steps: outline.map((s) => ({ id: s.id, title: s.title, tasks: s.tasks.map((t) => ({ id: t.id, title: t.title })) })),
+  }
+}
+
+/**
+ * 공개 코스 안의 태스크 하나(본문 포함)와 목차 안의 위치, 이전·다음 태스크.
+ * 코스가 없거나 초안이거나, 태스크가 그 코스에 없으면 null.
+ */
+export async function getPublishedTask(courseId: string, taskId: string): Promise<TaskDetail | null> {
+  const course = await getCourse(courseId)
+  if (!course || course.status !== 'published') return null
+  const outline = await getOutline(courseId)
+
+  // 목차 순서대로 모든 태스크를 한 줄로 펼쳐서 위치와 이전·다음을 찾는다
+  const flat = outline.flatMap((step, i) =>
+    step.tasks.map((task, j) => ({ step, stepNumber: i + 1, task, number: `${i + 1}.${j + 1}` })),
+  )
+  const at = flat.findIndex((x) => x.task.id === taskId)
+  if (at === -1) return null
+  const { step, stepNumber, task, number } = flat[at]
+  const ref = (x: (typeof flat)[number] | undefined) => (x ? { id: x.task.id, title: x.task.title } : null)
+
+  return {
+    course: { id: course.id, title: course.title },
+    step: { id: step.id, title: step.title, number: stepNumber },
+    task: { id: task.id, title: task.title, content: task.content, number },
+    prev: ref(flat[at - 1]),
+    next: ref(flat[at + 1]),
   }
 }

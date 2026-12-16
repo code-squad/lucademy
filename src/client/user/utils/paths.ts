@@ -3,8 +3,10 @@
 const e = encodeURIComponent
 
 export const homePath = () => '/'
-/** 코스 학습 화면 (아직 없다. 로그인한 뒤 돌아갈 곳으로 쓴다) */
+/** 코스의 스텝·태스크 목록 */
 export const learnCoursePath = (courseId: string) => `/courses/${e(courseId)}`
+/** 태스크 하나 (본문 읽기) */
+export const learnTaskPath = (courseId: string, taskId: string) => `${learnCoursePath(courseId)}/tasks/${e(taskId)}`
 
 export const isLoginPage = (pathname: string) => pathname.replace(/\/$/, '') === '/login'
 /** 로그인 화면. next를 넘기면 로그인한 뒤 그 화면으로 간다. */
@@ -22,4 +24,17 @@ export function safeNext(next: string | null): string {
 export function courseIdOf(next: string): string | undefined {
   const m = next.match(/^\/courses\/([^/?#]+)/)
   return m ? decodeURIComponent(m[1]) : undefined
+}
+
+/** 사용자 화면 주소를 읽어 어떤 페이지인지 알려준다. 모르는 주소면 null */
+export function matchLearnPath(pathname: string):
+  | { page: 'course'; courseId: string }
+  | { page: 'task'; courseId: string; taskId: string }
+  | null {
+  const d = decodeURIComponent
+  const task = pathname.match(/^\/courses\/([^/]+)\/tasks\/([^/]+)\/?$/)
+  if (task) return { page: 'task', courseId: d(task[1]), taskId: d(task[2]) }
+  const course = pathname.match(/^\/courses\/([^/]+)\/?$/)
+  if (course) return { page: 'course', courseId: d(course[1]) }
+  return null
 }

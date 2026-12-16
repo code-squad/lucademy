@@ -1,7 +1,7 @@
 // /api/courses — 사용자 화면의 코스. 공개한 코스만 내보낸다.
 import { Router } from 'express'
 import { requireUser } from '../../middlewares/require-user.ts'
-import { getPublishedCourse, listPublishedCourses } from '../../repositories/index.ts'
+import { getPublishedCourse, getPublishedTask, listPublishedCourses } from '../../repositories/index.ts'
 
 export const userCoursesRouter = Router()
 
@@ -14,5 +14,12 @@ userCoursesRouter.get('/', async (_req, res) => {
 userCoursesRouter.get('/:id', requireUser, async (req, res) => {
   const detail = await getPublishedCourse(req.params.id)
   if (!detail) return void res.status(404).json({ error: '코스를 찾을 수 없습니다.' })
+  res.json(detail)
+})
+
+// 태스크 하나(본문) + 이전·다음 태스크: 로그인한 수강생만. 코스가 공개가 아니거나 태스크가 그 코스에 없으면 404.
+userCoursesRouter.get('/:id/tasks/:taskId', requireUser, async (req, res) => {
+  const detail = await getPublishedTask(req.params.id, req.params.taskId)
+  if (!detail) return void res.status(404).json({ error: '태스크를 찾을 수 없습니다.' })
   res.json(detail)
 })

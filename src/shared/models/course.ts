@@ -32,3 +32,21 @@ export interface CourseDetail {
   course: CourseSummary
   steps: { id: string; title: string; tasks: { id: string; title: string }[] }[]
 }
+
+/** 목차 안에서 태스크 하나를 가리키는 값 (이전·다음 태스크 링크용) */
+export interface TaskRef {
+  id: string
+  title: string
+}
+
+/**
+ * 수강생이 보는 태스크 하나: 본문과, 목차 안에서의 위치(몇 번째 스텝의 몇 번째 태스크인지), 이전·다음 태스크.
+ * 이전·다음은 스텝을 넘어 이어진다(스텝 1의 마지막 다음 = 스텝 2의 첫 태스크).
+ */
+export interface TaskDetail {
+  course: { id: string; title: string }
+  step: { id: string; title: string; number: number }
+  task: { id: string; title: string; content: string; number: string }
+  prev: TaskRef | null
+  next: TaskRef | null
+}

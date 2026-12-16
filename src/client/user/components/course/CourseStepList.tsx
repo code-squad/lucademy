@@ -1,5 +1,7 @@
 import type { CourseDetail } from '../../../../shared/models/index.ts'
+import { ChevronRight } from 'lucide-react'
 import { SkeletonText } from '../../../common/components/index.ts'
+import { learnTaskPath } from '../../utils/index.ts'
 
 type Steps = CourseDetail['steps']
 
@@ -8,8 +10,8 @@ const stepHead = 'flex items-baseline gap-3 border-b bg-secondary/50 px-5 py-4'
 const taskRow = 'flex items-baseline gap-4 px-5 py-3.5'
 
 // 코스의 목차: 스텝마다 상자 하나, 안에 태스크를 순서대로. 스텝·태스크는 순서대로 듣는 것이라 번호(1, 1.1 …)를 붙인다.
-// 태스크 화면이 생기면 각 줄을 그 화면으로 가는 링크로 바꾼다.
-export function CourseStepList({ steps }: { steps: Steps }) {
+// 태스크 한 줄이 통째로 그 태스크 화면으로 가는 링크다.
+export function CourseStepList({ courseId, steps }: { courseId: string; steps: Steps }) {
   if (steps.length === 0) return <p className="text-muted-foreground">아직 준비된 스텝이 없어요.</p>
 
   return (
@@ -27,9 +29,15 @@ export function CourseStepList({ steps }: { steps: Steps }) {
             ) : (
               <ol className="divide-y">
                 {step.tasks.map((task, j) => (
-                  <li key={task.id} className={taskRow}>
-                    <span className="w-8 shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}.{j + 1}</span>
-                    <span className="min-w-0">{task.title}</span>
+                  <li key={task.id}>
+                    <a
+                      href={learnTaskPath(courseId, task.id)}
+                      className={`${taskRow} group text-foreground no-underline transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none`}
+                    >
+                      <span className="w-8 shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}.{j + 1}</span>
+                      <span className="min-w-0 flex-1">{task.title}</span>
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0 self-center text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                    </a>
                   </li>
                 ))}
               </ol>
