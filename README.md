@@ -2,59 +2,62 @@
 
 나에게 필요한 LMS를 직접 만들 수 있는, 확장 가능한 최소 기반. → [GOAL.md](GOAL.md)
 
-현재 단계: **콘텐츠 화면 (코스 표 + 선택한 코스의 목차) + 코스·스텝·태스크 추가·수정**
+현재 단계: **관리자: 콘텐츠·수강생 관리 / 사용자: 공개 코스 목록 + 로그인 화면(기능 전)**
 
 ## 파일
+관리자 화면(주소 `/a...`)과 사용자 화면(그 밖의 주소)은 폴더도 API도 나눠 둔다. 화면 코드는 `admin/`(관리자 전용) · `user/`(사용자 전용) · `common/`(두 화면이 함께 쓰는 것) 세 폴더로 나눈다. `admin/`과 `user/`는 서로 가져다 쓰지 않고, 둘 다 쓰게 되면 `common/`으로 옮긴다.
 ```
 src/
 ├── client/                  # 화면 (Vite + React + Tailwind + shadcn/ui)
 │   ├── main.tsx             #   진입점 (React 마운트)
-│   ├── app/                 #   App · router (주소 → 페이지)
-│   ├── pages/               #   화면 단위. 폴더 모양 = 주소 모양 (관리자 주소는 모두 /a 로 시작)
-│   │   ├── CourseListPage   #     /a
-│   │   ├── NotFoundPage     #     없는 주소
-│   │   └── courses/
-│   │       ├── CourseNewPage       # /a/courses/new
-│   │       ├── CourseEditPage      # /a/courses/:courseId/edit
-│   │       ├── steps/StepNewPage   # /a/courses/:courseId/steps/new
-│   │       ├── steps/StepEditPage  # /a/courses/:courseId/steps/:stepId/edit
-│   │       ├── tasks/TaskNewPage   # /a/courses/:courseId/steps/:stepId/tasks/new
-│   │       └── tasks/TaskEditPage  # /a/courses/:courseId/tasks/:taskId/edit
-│   │   └── users/
-│   │       ├── UserListPage        # /a/users
-│   │       └── UserNewPage         # /a/users/new
-│   ├── components/          #   화면을 이루는 조각
-│   │   ├── common/          #     여러 곳에서 쓰는 작은 조각 (스켈레톤 · 끌어다 놓는 목록)
-│   │   ├── layout/          #     모든 화면에 공통인 틀
-│   │   ├── course/          #     코스 자체 (표 · 만들기·수정 폼 · 상태 배지)
-│   │   ├── outline/         #     코스의 목차 (스텝·태스크 목록, 순서 변경)
-│   │   ├── content/         #     스텝·태스크 추가·수정 화면
-│   │   ├── markdown/        #     마크다운 보기(MarkdownView)·쓰기(MarkdownEditor)
-│   │   ├── task/            #     목차에서 고른 태스크의 내용 패널
-│   │   ├── user/            #     수강생 계정 (표 · 선택 막대 · 명단으로 여러 명 만들기 · 비밀번호 결과)
-│   │   └── ui/              #     shadcn 원본
-│   ├── lib/                 #   shadcn 도우미 (cn)
-│   ├── api/                 #   서버 호출 (client.ts 공통 request + 리소스별 파일)
-│   ├── hooks/               #   커스텀 훅 (useAsync: 로딩·오류 상태)
-│   ├── constants/           #   표시용 상수 (상태 라벨 등)
-│   ├── utils/               #   순수 함수 (날짜 포맷 등)
-│   └── styles/global.css    #   디자인 토큰 (색·반경·글꼴은 모두 :root 변수)
+│   ├── App.tsx              #   주소 앞자리로 관리자/사용자 화면 고르기
+│   ├── admin/               #   ── 관리자 전용 (/a...)
+│   │   ├── AdminApp.tsx     #     시작점 (로그인 확인 + 왼쪽 메뉴 틀)
+│   │   ├── router.tsx       #     주소 → 페이지 표
+│   │   ├── pages/           #     화면 단위. 폴더 모양 = 주소 모양
+│   │   │   ├── AdminLoginPage      # /a/login
+│   │   │   ├── CourseListPage      # /a
+│   │   │   ├── courses/            # /a/courses/... (코스·스텝·태스크 추가·수정)
+│   │   │   └── users/              # /a/users, /a/users/new
+│   │   ├── components/      #     관리자 전용 조각 (layout · course · outline · content · task · user)
+│   │   ├── api/             #     서버 호출 → /api/admin/... (401이면 관리자 로그인 화면으로)
+│   │   ├── constants/       #     표시용 상수 (상태 라벨 등)
+│   │   └── utils/           #     주소(paths) · 명단 · 정렬
+│   ├── user/                #   ── 사용자 전용
+│   │   ├── UserApp.tsx      #     시작점 + 주소 → 페이지 표
+│   │   ├── pages/
+│   │   │   ├── HomePage            # / (공개 코스 목록)
+│   │   │   └── LoginPage           # /login (수강생 로그인 화면, 로그인 기능은 아직 없음)
+│   │   ├── components/      #     사용자 전용 조각 (위쪽 띠 · 코스 카드)
+│   │   ├── api/             #     서버 호출 → /api/... (공개 API)
+│   │   └── utils/           #     주소(paths)
+│   └── common/              #   ── 두 화면이 함께 쓰는 것
+│       ├── components/      #     common(작은 조각) · layout(PageHeader·Panel) · markdown · ui(shadcn 원본)
+│       ├── pages/           #     NotFoundPage (없는 주소)
+│       ├── api/request.ts   #     서버 요청 함수
+│       ├── hooks/           #     커스텀 훅 (useAsync: 로딩·오류 상태)
+│       ├── lib/             #     shadcn 도우미 (cn)
+│       ├── utils/           #     순수 함수 (날짜 포맷 등)
+│       └── styles/global.css #    디자인 토큰 (색·반경·글꼴은 모두 :root 변수)
 ├── server/                  # API (Express)
 │   ├── server.ts            #   서버 실행 (listen)
 │   ├── app.ts               #   Express 앱 조립 (/api 아래에 라우터 등록)
 │   ├── routes/              #   URL → 핸들러
-│   │   ├── index.ts         #     라우터 묶음 + /api/health (관리자 전용 라우터는 여기서 잠근다)
-│   │   ├── admin-session.ts #     /api/admin/session (관리자 로그인·로그아웃)
-│   │   ├── courses.ts       #     /api/courses
-│   │   ├── steps.ts         #     /api/steps
-│   │   ├── tasks.ts         #     /api/tasks
-│   │   └── users.ts         #     /api/users (수강생 계정)
-│   ├── repositories/        #   코스·스텝·태스크 조회·추가 (시트 값 → 타입 변환)
+│   │   ├── index.ts         #     /api/health + admin · public 묶기
+│   │   ├── admin/           #     /api/admin/... 관리자 화면용 (session 말고는 모두 관리자 로그인 필요)
+│   │   │   ├── session.ts   #       /api/admin/session (로그인·로그아웃)
+│   │   │   ├── courses.ts   #       /api/admin/courses
+│   │   │   ├── steps.ts     #       /api/admin/steps
+│   │   │   ├── tasks.ts     #       /api/admin/tasks
+│   │   │   └── users.ts     #       /api/admin/users (수강생 계정)
+│   │   └── public/          #     /api/... 사용자 화면용
+│   │       └── courses.ts   #       /api/courses (공개 코스 목록)
+│   ├── repositories/        #   코스·스텝·태스크·수강생 조회·추가 (시트 값 → 타입 변환)
 │   ├── db/sheets.ts         #   시트 읽기·쓰기 (탭 하나 = 표 하나, 첫 행 = 컬럼 이름)
 │   ├── auth/                #   관리자 로그인 확인 · 서명한 쿠키 · 비밀번호 해시(scrypt)
 │   ├── middlewares/         #   404 · 오류 처리 · 관리자만 통과(requireAdmin)
 │   └── utils/               #   공용 작은 함수 (검증, 정렬)
-└── shared/models/           # 코스·스텝·태스크 타입 (화면·서버 공용)
+└── shared/models/           # 코스·스텝·태스크·수강생 타입 (화면·서버 공용)
 ```
 
 - `scripts/try-sheets.ts`: 시트 연결 확인용 스크립트 (예시 데이터 추가, `npm run try`)
@@ -63,12 +66,12 @@ src/
 ## 디자인 규칙
 관리자 화면은 [A안 목차형 시안](https://claude.ai/artifact/TGb99LtEZHmqzR4Ccnj35B)을 따른다.
 
-- **토큰은 변수로만**: 색·반경·글꼴은 `src/client/styles/global.css`의 `:root`에만 적는다. 화면 코드에는 `#000056` 같은 값을 직접 쓰지 않고 `bg-primary`, `text-muted-foreground`, `rounded-lg`처럼 변수 이름으로 쓴다.
+- **토큰은 변수로만**: 색·반경·글꼴은 `src/client/common/styles/global.css`의 `:root`에만 적는다. 화면 코드에는 `#000056` 같은 값을 직접 쓰지 않고 `bg-primary`, `text-muted-foreground`, `rounded-lg`처럼 변수 이름으로 쓴다.
 - **글꼴**: 본문은 Pretendard(`--font-family`, npm 패키지로 직접 제공), 코드는 D2Coding(`--font-family-mono`, `@fontsource/d2coding` 400 굵기). Tailwind에서는 `font-sans`, `font-mono`.
 - **변수 이름은 shadcn 규칙**: `--background`, `--foreground`, `--primary`, `--muted`, `--accent`, `--border`, `--radius`, `--sidebar` 등.
-- **모든 화면은 같은 틀**: `Layout`(왼쪽 메뉴 + 본문) 안에 `PageHeader`(제목·한 줄 설명·주요 버튼)로 시작하고, 표·목차·정보는 `Panel` 상자 안에 둔다.
+- **모든 화면은 같은 틀**: 관리자는 `Layout`(왼쪽 메뉴 + 본문), 사용자는 `UserLayout`(위쪽 띠 + 가운데 본문) 안에 `PageHeader`(제목·한 줄 설명·주요 버튼)로 시작하고, 표·목차·정보는 `Panel` 상자 안에 둔다.
 - **상태 표시**: 공개는 채운 배지, 초안은 점선 배지 (`StatusBadge`).
-- **shadcn 컴포넌트 추가**: `npx shadcn@latest add <이름>` → `components/ui/`에 생긴다. 이 폴더 파일은 직접 고치지 않고, 바꿀 모양은 `className`으로 넘긴다.
+- **shadcn 컴포넌트 추가**: `npx shadcn@latest add <이름>` → `src/client/common/components/ui/`에 생긴다(`components.json`에 경로가 적혀 있다). 가져다 쓸 때는 `@/common/components/ui/button`처럼 쓴다. 이 폴더 파일은 직접 고치지 않고, 바꿀 모양은 `className`으로 넘긴다.
 
 ## 구글 시트 연결
 
@@ -118,7 +121,8 @@ npm run try
 npm run dev
 ```
 화면과 API가 함께 뜬다.
-- 관리자 화면: http://localhost:5173/a (먼저 `/a/login`에서 `.env`의 `ADMIN_ID`·`ADMIN_PASSWORD`로 로그인한다. 로그인은 7일 동안 유지되고 왼쪽 메뉴 아래 `로그아웃`으로 끝낸다 · 관리자 주소는 모두 `/a`로 시작하고 `/`는 아직 `/a`로 넘어간다 · 코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
+- 사용자 화면: http://localhost:5173 (공개한 코스가 카드로 보이고, 코스를 누르면 `/login` 로그인 화면으로 간다. 로그인 기능은 아직 없다)
+- 관리자 화면: http://localhost:5173/a (먼저 `/a/login`에서 `.env`의 `ADMIN_ID`·`ADMIN_PASSWORD`로 로그인한다. 로그인은 7일 동안 유지되고 왼쪽 메뉴 아래 `로그아웃`으로 끝낸다 · 관리자 주소는 모두 `/a`로 시작한다 · 코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
   - 태스크를 누르면 목차가 왼쪽으로 밀리고 오른쪽에 태스크 내용(마크다운)이 열린다. `?task=`에 저장되고, 코스 제목 왼쪽의 `←`나 Esc로 닫는다. 좁은 화면에서는 내용만 보이고 태스크 제목 왼쪽의 `←`로 닫는다.
   - 태스크 내용은 블로그 글처럼 읽기 좋게 보여준다(velog 본문 기준: 글 제목 48px, 본문 18px·줄 간격 1.7, 제목 `#` 40px · `##` 32px · `###` 24px · `####` 18px, 굵게 700, 한 줄 최대 768px. 좁은 화면은 본문 16px). 값은 `global.css`의 `--reading-*` 변수로 바꾼다.
   - 수강생: 왼쪽 메뉴 `수강생`(`/a/users`)에서 목록을 보고 이름·아이디로 찾는다. 표는 처음에 이름순이고, `이름`·`아이디`·`만든 날` 머리를 누르면 그 칸으로 정렬된다(다시 누르면 반대로). `수강생 추가`에서 명단을 붙여넣어 여러 명을 한 번에 만든다.
@@ -141,32 +145,36 @@ npm run dev
 화면에서 `/api/...`로 보낸 요청은 Vite가 API 서버로 넘겨준다.
 
 ## API
-`/api/health`와 `/api/admin/session` 말고는 모두 **관리자 로그인이 필요**하다. 로그인하지 않으면 401을 돌려준다.
+API도 화면처럼 둘로 나눈다.
+- **사용자 화면용** `/api/...` (`routes/public/`): 누구나 볼 수 있는 것만. 공개(published) 코스만 내보낸다.
+- **관리자 화면용** `/api/admin/...` (`routes/admin/`): `/api/admin/session` 말고는 모두 **관리자 로그인이 필요**하다. 로그인하지 않으면 401을 돌려준다.
+
 로그인 상태는 서버가 서명한 쿠키(`lucademy_admin`, httpOnly)로 기억한다. 서명 키는 `.env`의 비밀 값으로 만들므로, 관리자 아이디·비밀번호를 바꾸면 기존 로그인이 모두 풀린다.
 
 | 메서드 | 주소 | 설명 |
 |---|---|---|
 | GET | `/api/health` | 서버 상태 확인 |
+| GET | `/api/courses` | **사용자용** 공개 코스 목록 (`id`, `title`, `description`, `stepCount`, `taskCount`. 관리자가 정한 순서) |
 | GET | `/api/admin/session` | 관리자 로그인 상태 (로그인했으면 `{ id }`, 아니면 401) |
 | POST | `/api/admin/session` | 관리자 로그인 (`{ id, password }`가 `.env`의 관리자 계정과 같으면 쿠키를 붙임) |
 | DELETE | `/api/admin/session` | 관리자 로그아웃 |
-| GET | `/api/courses` | 코스 목록 |
-| POST | `/api/courses` | 코스 만들기 (`title` 필수, `description`·`status` 선택, 초안으로 시작) |
-| GET | `/api/courses/:id` | 코스 하나 |
-| PATCH | `/api/courses/:id` | 코스 정보 수정 (`title`, `description`, `status` 중 보낸 것만 바뀜) |
-| GET | `/api/courses/:id/steps` | 코스 목차 (스텝 목록 + 각 스텝의 `tasks`) |
-| POST | `/api/courses/:id/steps` | 스텝 추가 (`title`, 목차 맨 끝에 붙음) |
-| PUT | `/api/courses/:id/order` | 목차 순서 변경 (`{ steps: [{ id, taskIds }] }`, 코스의 모든 스텝·태스크를 순서대로) |
-| PATCH | `/api/steps/:id` | 스텝 수정 (`title`) |
-| POST | `/api/steps/:id/tasks` | 태스크 추가 (`title` 필수, `content` 선택, 스텝 맨 끝에 붙음) |
-| PATCH | `/api/tasks/:id` | 태스크 수정 (`title`, `content` 중 보낸 것만 바뀜) |
-| GET | `/api/users` | 수강생 목록 (비밀번호 해시는 담지 않음) |
-| POST | `/api/users/passwords` | 비밀번호 초기화 (`{ users: [{ id, password }] }`, 새 비밀번호는 화면이 정하고 서버는 해시만 저장. 없는 계정이 섞이면 404이고 아무것도 바꾸지 않음) |
-| DELETE | `/api/users` | 수강생 삭제 (`{ ids: [...] }`, 시트에서 행을 지움. 이미 없는 계정은 건너뜀) |
-| POST | `/api/users` | 수강생 여러 명 만들기 (`{ users: [{ loginId, name, password }] }`, 최대 300명. `loginId` 영문·숫자·`._-` 3~32자, `password` 8자 이상. 아이디는 소문자로 저장. 하나라도 잘못되면 400, 아이디가 겹치면 409이고 아무도 만들지 않음. 시트에는 한 번에 추가) |
+| GET | `/api/admin/courses` | 코스 목록 |
+| POST | `/api/admin/courses` | 코스 만들기 (`title` 필수, `description`·`status` 선택, 초안으로 시작) |
+| GET | `/api/admin/courses/:id` | 코스 하나 |
+| PATCH | `/api/admin/courses/:id` | 코스 정보 수정 (`title`, `description`, `status` 중 보낸 것만 바뀜) |
+| GET | `/api/admin/courses/:id/steps` | 코스 목차 (스텝 목록 + 각 스텝의 `tasks`) |
+| POST | `/api/admin/courses/:id/steps` | 스텝 추가 (`title`, 목차 맨 끝에 붙음) |
+| PUT | `/api/admin/courses/:id/order` | 목차 순서 변경 (`{ steps: [{ id, taskIds }] }`, 코스의 모든 스텝·태스크를 순서대로) |
+| PATCH | `/api/admin/steps/:id` | 스텝 수정 (`title`) |
+| POST | `/api/admin/steps/:id/tasks` | 태스크 추가 (`title` 필수, `content` 선택, 스텝 맨 끝에 붙음) |
+| PATCH | `/api/admin/tasks/:id` | 태스크 수정 (`title`, `content` 중 보낸 것만 바뀜) |
+| GET | `/api/admin/users` | 수강생 목록 (비밀번호 해시는 담지 않음) |
+| POST | `/api/admin/users/passwords` | 비밀번호 초기화 (`{ users: [{ id, password }] }`, 새 비밀번호는 화면이 정하고 서버는 해시만 저장. 없는 계정이 섞이면 404이고 아무것도 바꾸지 않음) |
+| DELETE | `/api/admin/users` | 수강생 삭제 (`{ ids: [...] }`, 시트에서 행을 지움. 이미 없는 계정은 건너뜀) |
+| POST | `/api/admin/users` | 수강생 여러 명 만들기 (`{ users: [{ loginId, name, password }] }`, 최대 300명. `loginId` 영문·숫자·`._-` 3~32자, `password` 8자 이상. 아이디는 소문자로 저장. 하나라도 잘못되면 400, 아이디가 겹치면 409이고 아무도 만들지 않음. 시트에는 한 번에 추가) |
 
 예시 (로그인 쿠키를 파일에 받아 두고 쓴다):
 ```bash
 curl -c cookie.txt -H 'Content-Type: application/json' -d '{"id":"관리자아이디","password":"비밀번호"}' localhost:8787/api/admin/session
-curl -b cookie.txt localhost:8787/api/courses
+curl -b cookie.txt localhost:8787/api/admin/courses
 ```

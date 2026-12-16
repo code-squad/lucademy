@@ -6,7 +6,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    // @/ = src/client/ (shadcn 컴포넌트가 이 별칭을 쓴다)
+    // @/ = src/client/ (예: @/common/components/ui/button. shadcn 컴포넌트가 이 별칭을 쓴다)
     alias: { '@': fileURLToPath(new URL('./src/client', import.meta.url)) },
   },
   server: {
