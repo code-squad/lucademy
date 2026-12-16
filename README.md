@@ -39,13 +39,15 @@ src/
 │   ├── server.ts            #   서버 실행 (listen)
 │   ├── app.ts               #   Express 앱 조립 (/api 아래에 라우터 등록)
 │   ├── routes/              #   URL → 핸들러
-│   │   ├── index.ts         #     라우터 묶음 + /api/health
+│   │   ├── index.ts         #     라우터 묶음 + /api/health (관리자 전용 라우터는 여기서 잠근다)
+│   │   ├── admin-session.ts #     /api/admin/session (관리자 로그인·로그아웃)
 │   │   ├── courses.ts       #     /api/courses
 │   │   ├── steps.ts         #     /api/steps
 │   │   └── tasks.ts         #     /api/tasks
 │   ├── repositories/        #   코스·스텝·태스크 조회·추가 (시트 값 → 타입 변환)
 │   ├── db/sheets.ts         #   시트 읽기·쓰기 (탭 하나 = 표 하나, 첫 행 = 컬럼 이름)
-│   ├── middlewares/         #   404 · 오류 처리
+│   ├── auth/                #   관리자 로그인 확인 · 서명한 쿠키
+│   ├── middlewares/         #   404 · 오류 처리 · 관리자만 통과(requireAdmin)
 │   └── utils/               #   공용 작은 함수 (검증, 정렬)
 └── shared/models/           # 코스·스텝·태스크 타입 (화면·서버 공용)
 ```
@@ -111,7 +113,7 @@ npm run try
 npm run dev
 ```
 화면과 API가 함께 뜬다.
-- 관리자 화면: http://localhost:5173/a (관리자 주소는 모두 `/a`로 시작하고 `/`는 아직 `/a`로 넘어간다 · 코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
+- 관리자 화면: http://localhost:5173/a (먼저 `/a/login`에서 `.env`의 `ADMIN_ID`·`ADMIN_PASSWORD`로 로그인한다. 로그인은 7일 동안 유지되고 왼쪽 메뉴 아래 `로그아웃`으로 끝낸다 · 관리자 주소는 모두 `/a`로 시작하고 `/`는 아직 `/a`로 넘어간다 · 코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
   - 태스크를 누르면 목차가 왼쪽으로 밀리고 오른쪽에 태스크 내용(마크다운)이 열린다. `?task=`에 저장되고, ✕나 Esc로 닫는다. 좁은 화면에서는 내용만 보인다.
   - 태스크 내용은 마크다운으로 쓴다. 수정 페이지의 편집기에서 `작성`/`미리보기`를 오가며 확인한다.
   - 추가·수정은 모두 자기 페이지로 이동해서 한다. 저장하거나 취소하면 원래 화면으로 돌아온다.
@@ -124,9 +126,15 @@ npm run dev
 화면에서 `/api/...`로 보낸 요청은 Vite가 API 서버로 넘겨준다.
 
 ## API
+`/api/health`와 `/api/admin/session` 말고는 모두 **관리자 로그인이 필요**하다. 로그인하지 않으면 401을 돌려준다.
+로그인 상태는 서버가 서명한 쿠키(`lucademy_admin`, httpOnly)로 기억한다. 서명 키는 `.env`의 비밀 값으로 만들므로, 관리자 아이디·비밀번호를 바꾸면 기존 로그인이 모두 풀린다.
+
 | 메서드 | 주소 | 설명 |
 |---|---|---|
 | GET | `/api/health` | 서버 상태 확인 |
+| GET | `/api/admin/session` | 관리자 로그인 상태 (로그인했으면 `{ id }`, 아니면 401) |
+| POST | `/api/admin/session` | 관리자 로그인 (`{ id, password }`가 `.env`의 관리자 계정과 같으면 쿠키를 붙임) |
+| DELETE | `/api/admin/session` | 관리자 로그아웃 |
 | GET | `/api/courses` | 코스 목록 |
 | POST | `/api/courses` | 코스 만들기 (`title` 필수, `description`·`status` 선택, 초안으로 시작) |
 | GET | `/api/courses/:id` | 코스 하나 |
@@ -138,7 +146,8 @@ npm run dev
 | POST | `/api/steps/:id/tasks` | 태스크 추가 (`title` 필수, `content` 선택, 스텝 맨 끝에 붙음) |
 | PATCH | `/api/tasks/:id` | 태스크 수정 (`title`, `content` 중 보낸 것만 바뀜) |
 
-예시:
+예시 (로그인 쿠키를 파일에 받아 두고 쓴다):
 ```bash
-curl localhost:8787/api/courses
+curl -c cookie.txt -H 'Content-Type: application/json' -d '{"id":"관리자아이디","password":"비밀번호"}' localhost:8787/api/admin/session
+curl -b cookie.txt localhost:8787/api/courses
 ```

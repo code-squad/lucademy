@@ -1,9 +1,15 @@
-import { ListOrdered, Settings, Users } from 'lucide-react'
+import { ListOrdered, LogOut, Settings, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { adminHomePath } from '../../utils/index.ts'
+import { adminApi } from '../../api/index.ts'
+import { adminHomePath, adminLoginPath } from '../../utils/index.ts'
 
-// 왼쪽 메뉴. 모든 관리자 화면에 똑같이 나온다.
-export function Sidebar() {
+// 왼쪽 메뉴. 모든 관리자 화면에 똑같이 나온다. 맨 아래에 로그인한 관리자와 로그아웃 버튼이 있다.
+export function Sidebar({ adminId }: { adminId: string }) {
+  async function logout() {
+    await adminApi.logout().catch(() => {})
+    window.location.assign(adminLoginPath())
+  }
+
   return (
     <aside className="flex flex-col gap-8 border-b border-sidebar-border bg-sidebar px-4 py-6 text-sidebar-foreground md:w-58 md:shrink-0 md:border-r md:border-b-0">
       <a href={adminHomePath()} className="flex items-center gap-2.5 px-2 no-underline">
@@ -18,6 +24,17 @@ export function Sidebar() {
         <NavItem icon={<Users />}>수강생</NavItem>
         <NavItem icon={<Settings />}>설정</NavItem>
       </nav>
+
+      <div className="flex items-center justify-between gap-2 border-t border-sidebar-border px-2 pt-4 md:mt-auto">
+        <button
+          type="button"
+          onClick={logout}
+          className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&>svg]:size-4"
+        >
+          <LogOut />
+          로그아웃
+        </button>
+      </div>
     </aside>
   )
 }

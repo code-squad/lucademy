@@ -5,6 +5,22 @@ const e = encodeURIComponent
 export const ADMIN_BASE = '/a'
 
 export const adminHomePath = () => ADMIN_BASE
+
+/** 관리자 화면 주소인지 (/a 또는 /a/...) */
+export const isAdminPath = (pathname: string) => pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`)
+export const isAdminLoginPage = (pathname: string) => pathname.replace(/\/$/, '') === `${ADMIN_BASE}/login`
+
+/** 관리자 로그인 화면. next를 넘기면 로그인한 뒤 그 화면으로 돌아간다. */
+export const adminLoginPath = (next?: string) =>
+  `${ADMIN_BASE}/login${next && next !== ADMIN_BASE ? `?next=${e(next)}` : ''}`
+
+/** 로그인 뒤 돌아갈 주소. 다른 사이트로 보내는 데 쓰이지 않도록 관리자 화면 주소만 받는다. */
+export function safeAdminNext(next: string | null): string {
+  if (!next || next.startsWith('//') || !isAdminPath(next.split(/[?#]/)[0]) || isAdminLoginPage(next.split(/[?#]/)[0])) {
+    return ADMIN_BASE
+  }
+  return next
+}
 export const coursePath = (courseId: string) => `${ADMIN_BASE}?course=${e(courseId)}`
 export const courseNewPath = () => `${ADMIN_BASE}/courses/new`
 export const courseEditPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/edit`

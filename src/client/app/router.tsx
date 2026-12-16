@@ -1,6 +1,7 @@
 // 관리자 화면의 주소(pathname)를 보고 어떤 화면을 보여줄지 고른다. 새 페이지는 여기에 추가한다.
 // 관리자 주소는 모두 /a 로 시작한다(utils/paths.ts의 ADMIN_BASE). 아래 표는 /a 뒤의 모양이다.
 // pages/ 폴더는 주소와 같은 모양으로 둔다. 추가·수정은 모두 자기 페이지에서 한다.
+//   /a/login                                         → pages/AdminLoginPage (로그인 없이 열린다. App.tsx에서 고른다)
 //   /a                                               → pages/CourseListPage
 //   /a/courses/new                                   → pages/courses/CourseNewPage
 //   /a/courses/:courseId/edit                        → pages/courses/CourseEditPage
@@ -20,9 +21,6 @@ import { ADMIN_BASE } from '../utils/index.ts'
 
 // 주소가 pattern과 맞으면 :자리의 값들을(디코딩해서) 돌려준다
 const match = (pathname: string, pattern: RegExp) => pathname.match(pattern)?.slice(1).map(decodeURIComponent)
-
-/** 관리자 화면 주소인지 (/a 또는 /a/...) */
-export const isAdminPath = (pathname: string) => pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`)
 
 /** 관리자 주소를 받아 화면을 고른다. /a 를 떼고 나머지 모양으로 찾는다. */
 export function route(adminPathname: string) {
