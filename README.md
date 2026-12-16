@@ -9,8 +9,8 @@
 src/
 ├── client/                  # 화면 (Vite + React + Tailwind + shadcn/ui)
 │   ├── main.tsx             #   진입점 (React 마운트)
-│   ├── app/                 #   App · router (주소 → 페이지: / , /courses/:id)
-│   ├── pages/               #   화면 단위 (코스 목록 · 코스 상세 · 404)
+│   ├── app/                 #   App · router (주소 → 페이지: / , /courses/:id , 스텝·태스크 수정)
+│   ├── pages/               #   화면 단위 (코스 목록 · 코스 상세 · 스텝/태스크 수정 · 404)
 │   ├── components/          #   재사용 UI (layout/ 공통 틀 · course/ 코스 조각 · ui/ shadcn 원본)
 │   ├── lib/                 #   shadcn 도우미 (cn)
 │   ├── api/                 #   서버 호출 (client.ts 공통 request + 리소스별 파일)
@@ -23,7 +23,9 @@ src/
 │   ├── app.ts               #   Express 앱 조립 (/api 아래에 라우터 등록)
 │   ├── routes/              #   URL → 핸들러
 │   │   ├── index.ts         #     라우터 묶음 + /api/health
-│   │   └── courses.ts       #     /api/courses
+│   │   ├── courses.ts       #     /api/courses
+│   │   ├── steps.ts         #     /api/steps
+│   │   └── tasks.ts         #     /api/tasks
 │   ├── repositories/        #   코스·스텝·태스크 조회·추가 (시트 값 → 타입 변환)
 │   ├── db/sheets.ts         #   시트 읽기·쓰기 (탭 하나 = 표 하나, 첫 행 = 컬럼 이름)
 │   ├── middlewares/         #   404 · 오류 처리
@@ -89,7 +91,7 @@ npm run try
 npm run dev
 ```
 화면과 API가 함께 뜬다.
-- 화면: http://localhost:5173 (코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `코스 정보` → `/courses/:id`)
+- 화면: http://localhost:5173 (코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `코스 수정`을 누르면 그 자리에서 수정 · 스텝·태스크 옆 연필을 누르면 수정 페이지로 이동 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
 - API: http://localhost:8787/api (포트 변경: `API_PORT=8788 npm run dev`)
 
 화면에서 `/api/...`로 보낸 요청은 Vite가 API 서버로 넘겨준다.
@@ -100,7 +102,11 @@ npm run dev
 | GET | `/api/health` | 서버 상태 확인 |
 | GET | `/api/courses` | 코스 목록 |
 | GET | `/api/courses/:id` | 코스 하나 |
+| PATCH | `/api/courses/:id` | 코스 정보 수정 (`title`, `description`, `status` 중 보낸 것만 바뀜) |
 | GET | `/api/courses/:id/steps` | 코스 목차 (스텝 목록 + 각 스텝의 `tasks`) |
+| PUT | `/api/courses/:id/order` | 목차 순서 변경 (`{ steps: [{ id, taskIds }] }`, 코스의 모든 스텝·태스크를 순서대로) |
+| PATCH | `/api/steps/:id` | 스텝 수정 (`title`) |
+| PATCH | `/api/tasks/:id` | 태스크 수정 (`title`, `content` 중 보낸 것만 바뀜) |
 
 예시:
 ```bash

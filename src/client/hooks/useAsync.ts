@@ -3,6 +3,7 @@ import { type DependencyList, useEffect, useState } from 'react'
 /**
  * 비동기 함수를 실행하고 data / error 상태를 돌려준다.
  * deps가 바뀌면 다시 실행하고, 이전 요청의 늦은 응답은 무시한다.
+ * setData: 저장 뒤 서버가 돌려준 새 값으로 바꿀 때 쓴다(다시 불러오지 않아도 된다).
  */
 export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList) {
   const [data, setData] = useState<T | null>(null)
@@ -19,5 +20,5 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
 
-  return { data, error, loading: data === null && error === null }
+  return { data, setData, error, loading: data === null && error === null }
 }
