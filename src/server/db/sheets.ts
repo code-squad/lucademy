@@ -96,6 +96,23 @@ export async function appendRow(table: TableName, row: Record<string, string | n
 }
 
 /**
+ * 표 맨 아래에 여러 행을 한 번에 추가한다. 요청이 한 번이라 일부만 들어가는 일이 없고,
+ * 구글 시트의 분당 쓰기 횟수 제한에도 걸리지 않는다(100명을 한 번에 만들 때).
+ */
+export async function appendRows(table: TableName, rows: Record<string, string | number>[]) {
+  if (rows.length === 0) return
+  const header = await readHeader(table)
+  if (header.length === 0) throw new Error(`"${table}" 탭에 헤더가 없습니다. setupSheets()를 먼저 실행하세요.`)
+  await sheets.spreadsheets.values.append({
+    spreadsheetId,
+    range: table,
+    valueInputOption: 'RAW',
+    insertDataOption: 'INSERT_ROWS',
+    requestBody: { values: rows.map((row) => header.map((col) => row[col] ?? '')) },
+  })
+}
+
+/**
  * id가 같은 행을 찾아 values에 있는 컬럼만 바꾼다. 나머지 칸은 그대로 둔다.
  * 찾으면 true, 없으면 false.
  */
@@ -143,4 +160,59 @@ export async function updateOrders(orders: Partial<Record<TableName, Map<string,
     spreadsheetId,
     requestBody: { valueInputOption: 'RAW', data },
   })
+}
+
+/**
+ * id로 찾은 여러 행의 칸을 한 번에 바꾼다. changes는 { id: { 컬럼: 값 } }.
+ * 한 요청으로 보내므로 일부만 저장되는 일이 없다. 찾은 id 목록을 돌려준다.
+ */
+export async function updateCells(table: TableName, changes: Map<string, Record<string, string | number>>) {
+  const { data: res } = await sheets.spreadsheets.values.get({ spreadsheetId, range: table })
+  const [header = [], ...rows] = res.values ?? []
+  const names = header.map((v) => String(v).trim())
+  const idIndex = names.indexOf('id')
+  const data: { range: string; values: (string | number)[][] }[] = []
+  const found: string[] = []
+  rows.forEach((cells, i) => {
+    const id = String(cells[idIndex] ?? '')
+    const values = changes.get(id)
+    if (!values) return
+    found.push(id)
+    for (const [col, value] of Object.entries(values)) {
+      const c = names.indexOf(col)
+      if (c !== -1) data.push({ range: `${table}!${columnName(c)}${i + 2}`, values: [[value]] })
+    }
+  })
+  if (data.length > 0) {
+    await sheets.spreadsheets.values.batchUpdate({ spreadsheetId, requestBody: { valueInputOption: 'RAW', data } })
+  }
+  return found
+}
+
+/**
+ * id가 ids에 있는 행을 지운다(아래 행이 위로 올라온다). 지운 id 목록을 돌려준다.
+ * 행 번호가 밀리지 않도록 아래 행부터 지우는 요청을 한 번에 보낸다.
+ */
+export async function deleteRows(table: TableName, ids: Set<string>) {
+  const { data: res } = await sheets.spreadsheets.values.get({ spreadsheetId, range: table })
+  const [header = [], ...rows] = res.values ?? []
+  const idIndex = header.map((v) => String(v).trim()).indexOf('id')
+  const targets = rows
+    .map((cells, i) => ({ id: String(cells[idIndex] ?? ''), row: i + 1 })) // 0부터 센 시트 행 번호 (0행은 헤더)
+    .filter((t) => ids.has(t.id))
+  if (idIndex === -1 || targets.length === 0) return []
+
+  const { data: book } = await sheets.spreadsheets.get({ spreadsheetId, fields: 'sheets.properties(sheetId,title)' })
+  const sheetId = book.sheets?.find((s) => s.properties?.title === table)?.properties?.sheetId
+  if (sheetId == null) throw new Error(`"${table}" 탭을 찾지 못했습니다.`)
+
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      requests: targets
+        .sort((a, b) => b.row - a.row)
+        .map((t) => ({ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: t.row, endIndex: t.row + 1 } } })),
+    },
+  })
+  return targets.map((t) => t.id)
 }
