@@ -2,4 +2,7 @@
 export type { Course, CourseStatus, CourseUpdate } from './course.ts'
 export type { OutlineOrder, Step, StepUpdate, StepWithTasks } from './step.ts'
 export type { Task, TaskUpdate } from './task.ts'
-export type { User } from './user.ts'
+export type { User, UserCreate } from './user.ts'
+export {
+  LOGIN_ID_PATTERN, MAX_NAME_LENGTH, MAX_USERS_PER_REQUEST, MIN_PASSWORD_LENGTH, userCreateProblem,
+} from './user.ts'
