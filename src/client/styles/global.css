@@ -11,6 +11,8 @@
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 /* D2Coding 400 (코드용, 약 1.7MB): 화면에 코드가 있을 때만 내려받는다 */
 @import "@fontsource/d2coding/400.css";
+/* 마크다운 본문 글꼴·간격 (prose 클래스). 색은 아래 .markdown에서 토큰으로 바꾼다 */
+@plugin "@tailwindcss/typography";
 
 @theme inline {
   --font-sans: var(--font-family);
@@ -109,4 +111,28 @@
   code, pre, kbd {
     @apply font-mono;
   }
+}
+
+/*
+ * 마크다운 본문(MarkdownView)의 색을 디자인 토큰으로 맞춘다.
+ * typography 플러그인의 기본 회색 대신 우리 변수를 쓴다. 레이어 밖에 두어 플러그인 값보다 우선한다.
+ */
+.prose.markdown {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--accent-foreground);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--muted-foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--muted);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
 }

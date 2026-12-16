@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
 import type { Course } from '../../../shared/models/index.ts'
 import { Skeleton } from '@/components/ui/skeleton'
+import { EditLink } from '../common/EditLink.tsx'
 import { SkeletonText } from '../common/SkeletonText.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { type CourseSort, type CourseSortKey, formatDate, nextCourseSort, sortCourses } from '../../utils/index.ts'
+import { type CourseSort, type CourseSortKey, courseEditPath, formatDate, nextCourseSort, sortCourses } from '../../utils/index.ts'
 import { StatusBadge } from './StatusBadge.tsx'
 
 const head = 'h-11 bg-muted text-[13px] font-medium text-muted-foreground'
@@ -13,8 +14,11 @@ const head = 'h-11 bg-muted text-[13px] font-medium text-muted-foreground'
 const columns: { key: CourseSortKey; label: string; className: string }[] = [
   { key: 'title', label: '코스', className: 'w-[60%] px-5' },
   { key: 'status', label: '상태', className: 'w-[18%] px-2' },
-  { key: 'createdAt', label: '만든 날', className: 'w-[22%] pr-5 pl-2' },
+  { key: 'createdAt', label: '만든 날', className: 'w-[22%] px-2' },
 ]
+
+// 마지막 열: 줄에 마우스를 올리면 나오는 연필(코스 수정) 자리
+const editCell = 'w-12 py-4 pr-4 pl-0'
 
 // 표 머리. sort/onSort를 넘기면 머리 글자를 눌러 정렬할 수 있다(불러오는 중에는 넘기지 않는다).
 function CourseTableHeader({ sort, onSort }: {
@@ -49,6 +53,7 @@ function CourseTableHeader({ sort, onSort }: {
             </TableHead>
           )
         })}
+        <TableHead className={cn(head, editCell)}><span className="sr-only">수정</span></TableHead>
       </TableRow>
     </TableHeader>
   )
@@ -70,7 +75,8 @@ export function CourseTableSkeleton({ rows = 3 }: { rows?: number }) {
               </div>
             </TableCell>
             <TableCell className="px-2 py-4"><Skeleton className="h-5 w-10 rounded-full" /></TableCell>
-            <TableCell className="py-4 pr-5 pl-2"><SkeletonText className="w-20" /></TableCell>
+            <TableCell className="px-2 py-4"><SkeletonText className="w-20" /></TableCell>
+            <TableCell className={editCell} />
           </TableRow>
         ))}
       </TableBody>
@@ -78,7 +84,7 @@ export function CourseTableSkeleton({ rows = 3 }: { rows?: number }) {
   )
 }
 
-// 코스 표. 행을 누르면 그 코스를 선택한다(오른쪽에 목차가 나온다).
+// 코스 표. 행을 누르면 그 코스를 선택한다(오른쪽에 목차가 나온다). 줄 끝 연필은 코스 수정 페이지로 이동한다.
 export function CourseTable({ courses, selectedId, onSelect }: {
   courses: Course[]
   selectedId?: string
@@ -98,7 +104,7 @@ export function CourseTable({ courses, selectedId, onSelect }: {
               data-state={selected ? 'selected' : undefined}
               onClick={() => onSelect(course.id)}
               className={cn(
-                'cursor-pointer hover:bg-accent/60',
+                'group cursor-pointer hover:bg-accent/60',
                 selected && 'bg-accent shadow-[inset_3px_0_0_var(--primary)] hover:bg-accent data-[state=selected]:bg-accent',
               )}
             >
@@ -123,7 +129,10 @@ export function CourseTable({ courses, selectedId, onSelect }: {
               <TableCell className="px-2 py-4">
                 <StatusBadge status={course.status} />
               </TableCell>
-              <TableCell className="py-4 pr-5 pl-2 text-muted-foreground">{formatDate(course.createdAt)}</TableCell>
+              <TableCell className="px-2 py-4 text-muted-foreground">{formatDate(course.createdAt)}</TableCell>
+              <TableCell className={editCell}>
+                <EditLink href={courseEditPath(course.id)} label={`${course.title} 코스 수정`} alwaysVisible={selected} />
+              </TableCell>
             </TableRow>
           )
         })}

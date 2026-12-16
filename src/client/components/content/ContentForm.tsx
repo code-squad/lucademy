@@ -2,18 +2,20 @@ import { type FormEvent, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { MarkdownEditor } from '../markdown/MarkdownEditor.tsx'
 
-// 스텝·태스크 수정 폼. content를 넘기면(태스크) 내용 칸도 나온다.
+// 스텝·태스크 추가·수정 폼. content를 넘기면(태스크) 내용 칸도 나온다. 추가할 때는 빈 값('')을 넘긴다.
 // onSave가 저장을 맡고, 실패하면 오류를 던진다. 저장한 뒤의 이동도 onSave에서 한다.
-export function ContentEditForm({ title: initialTitle, content: initialContent, onSave, cancelHref }: {
+export function ContentForm({ title: initialTitle, content: initialContent, submitLabel = '저장', onSave, cancelHref }: {
   title: string
   content?: string
+  submitLabel?: string
   onSave: (values: { title: string; content: string }) => Promise<void>
   cancelHref: string
 }) {
   const [title, setTitle] = useState(initialTitle)
   const [content, setContent] = useState(initialContent ?? '')
+  const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -26,7 +28,7 @@ export function ContentEditForm({ title: initialTitle, content: initialContent, 
     setSaving(true)
     setError(null)
     try {
-      await onSave({ title, content })
+      await onSave({ title: title.trim(), content })
     } catch (err) {
       setError((err as Error).message)
       setSaving(false)
@@ -40,22 +42,17 @@ export function ContentEditForm({ title: initialTitle, content: initialContent, 
         <Input
           id="content-title"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          aria-invalid={titleMissing || undefined}
+          onChange={(e) => { setTitle(e.target.value); setTouched(true) }}
+          aria-invalid={(touched && titleMissing) || undefined}
           autoFocus
         />
-        {titleMissing && <p className="text-[13px] text-destructive">제목을 입력해 주세요.</p>}
+        {touched && titleMissing && <p className="text-[13px] text-destructive">제목을 입력해 주세요.</p>}
       </div>
 
       {initialContent !== undefined && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="content-body">내용</Label>
-          <Textarea
-            id="content-body"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className="min-h-64"
-          />
+          <MarkdownEditor id="content-body" value={content} onChange={setContent} />
         </div>
       )}
 
@@ -63,7 +60,7 @@ export function ContentEditForm({ title: initialTitle, content: initialContent, 
 
       <div className="flex gap-2">
         <Button type="submit" disabled={saving || titleMissing || !changed}>
-          {saving ? '저장하는 중...' : '저장'}
+          {saving ? '저장하는 중...' : submitLabel}
         </Button>
         <Button asChild variant="outline">
           <a href={cancelHref} className="no-underline">취소</a>

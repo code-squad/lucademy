@@ -1,11 +1,12 @@
 import { ListOrdered, Settings, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { adminHomePath } from '../../utils/index.ts'
 
 // 왼쪽 메뉴. 모든 관리자 화면에 똑같이 나온다.
 export function Sidebar() {
   return (
     <aside className="flex flex-col gap-8 border-b border-sidebar-border bg-sidebar px-4 py-6 text-sidebar-foreground md:w-58 md:shrink-0 md:border-r md:border-b-0">
-      <a href="/" className="flex items-center gap-2.5 px-2 no-underline">
+      <a href={adminHomePath()} className="flex items-center gap-2.5 px-2 no-underline">
         <span className="flex flex-col leading-tight">
           <span className="text-base font-bold">Lucademy</span>
           <span className="text-xs text-muted-foreground">관리자</span>
@@ -13,7 +14,7 @@ export function Sidebar() {
       </a>
 
       <nav aria-label="관리자 메뉴" className="flex flex-col gap-1">
-        <NavItem href="/" icon={<ListOrdered />} active>콘텐츠</NavItem>
+        <NavItem href={adminHomePath()} icon={<ListOrdered />} active>콘텐츠</NavItem>
         <NavItem icon={<Users />}>수강생</NavItem>
         <NavItem icon={<Settings />}>설정</NavItem>
       </nav>

@@ -1,19 +1,30 @@
-import { ChevronLeft } from 'lucide-react'
 import type { StepWithTasks } from '../../../shared/models/index.ts'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import { coursesApi } from '../../api/index.ts'
 import { useAsync } from '../../hooks/index.ts'
 import { coursePath } from '../../utils/index.ts'
+import { BackLink } from '../common/BackLink.tsx'
 import { PageHeader } from '../layout/PageHeader.tsx'
 import { Panel } from '../layout/Panel.tsx'
-import { ContentEditForm } from './ContentEditForm.tsx'
+import { ContentForm } from './ContentForm.tsx'
 
-// 스텝·태스크 수정 페이지의 공통 화면. 저장하거나 취소하면 코스 목차로 돌아간다.
-// find는 목차에서 수정할 대상을 찾아 번호(1, 1.1 …)와 함께 돌려준다. content가 있으면 내용 칸도 나온다.
-export function ContentEditView({ courseId, label, find, onSave }: {
+export interface ContentTarget {
+  /** 제목 아래 한 줄: 어디에 추가되는지, 무엇을 고치는지 */
+  description: string
+  title: string
+  /** 태스크면 내용 칸도 나온다 */
+  content?: string
+}
+
+// 스텝·태스크 추가·수정 페이지의 공통 화면. 저장하거나 취소하면 코스 목차로 돌아간다.
+// find는 코스 목차를 받아 폼의 처음 값과 설명을 돌려준다. 대상이 없으면 undefined.
+export function ContentFormView({ courseId, heading, label, submitLabel, find, onSave }: {
   courseId: string
+  heading: string
   label: string
-  find: (steps: StepWithTasks[]) => { number: string; title: string; content?: string } | undefined
+  submitLabel?: string
+  find: (steps: StepWithTasks[]) => ContentTarget | undefined
   onSave: (values: { title: string; content: string }) => Promise<unknown>
 }) {
   const { data: steps, error, loading } = useAsync(() => coursesApi.steps(courseId), [courseId])
@@ -27,16 +38,9 @@ export function ContentEditView({ courseId, label, find, onSave }: {
 
   return (
     <>
-      <a href={back} className="flex w-fit items-center gap-1 text-sm text-muted-foreground no-underline hover:text-foreground">
-        <ChevronLeft className="size-4" />
-        목차
-      </a>
+      <BackLink href={back}>목차</BackLink>
 
-      <PageHeader
-        title={`${label} 수정`}
-        description={target && `${target.number} ${target.title}`}
-        loading={loading}
-      />
+      <PageHeader title={heading} description={target?.description} loading={loading} />
 
       {error && <p className="text-destructive">{label} 정보를 불러오지 못했어요. ({error})</p>}
       {steps && !target && <p className="text-destructive">{label} 정보를 찾을 수 없어요. 목차에서 다시 골라 주세요.</p>}
@@ -46,8 +50,15 @@ export function ContentEditView({ courseId, label, find, onSave }: {
         </Panel>
       )}
       {target && (
-        <Panel aria-label={`${label} 수정`} className="max-w-2xl p-6">
-          <ContentEditForm title={target.title} content={target.content} onSave={save} cancelHref={back} />
+        // 태스크(내용 칸이 있는 폼)는 마크다운을 쓰기 편하게 더 넓게 둔다
+        <Panel aria-label={heading} className={cn('p-6', target.content === undefined ? 'max-w-2xl' : 'max-w-4xl')}>
+          <ContentForm
+            title={target.title}
+            content={target.content}
+            submitLabel={submitLabel}
+            onSave={save}
+            cancelHref={back}
+          />
         </Panel>
       )}
     </>

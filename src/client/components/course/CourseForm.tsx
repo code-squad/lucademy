@@ -1,37 +1,48 @@
 import { type FormEvent, useState } from 'react'
-import type { Course, CourseStatus } from '../../../shared/models/index.ts'
+import type { CourseStatus } from '../../../shared/models/index.ts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { coursesApi } from '../../api/index.ts'
 import { statusLabel } from '../../constants/index.ts'
 
 const statuses: CourseStatus[] = ['draft', 'published']
 
-// 코스 정보(제목·설명·상태) 수정 폼. 저장에 성공하면 서버가 돌려준 코스로 onSaved를 부른다.
-export function CourseEditForm({ course, onSaved, onCancel }: {
-  course: Course
-  onSaved: (course: Course) => void
-  onCancel: () => void
+export interface CourseValues {
+  title: string
+  description: string
+  status: CourseStatus
+}
+
+const empty: CourseValues = { title: '', description: '', status: 'draft' }
+
+// 코스 만들기·수정 폼(제목·설명·상태). initial이 없으면 빈 칸의 초안으로 시작한다.
+// onSave가 저장과 저장 뒤 이동을 맡고, 실패하면 오류를 던진다.
+export function CourseForm({ initial = empty, submitLabel = '저장', onSave, cancelHref }: {
+  initial?: CourseValues
+  submitLabel?: string
+  onSave: (values: CourseValues) => Promise<void>
+  cancelHref: string
 }) {
-  const [title, setTitle] = useState(course.title)
-  const [description, setDescription] = useState(course.description)
-  const [status, setStatus] = useState(course.status)
+  const [title, setTitle] = useState(initial.title)
+  const [description, setDescription] = useState(initial.description)
+  const [status, setStatus] = useState(initial.status)
+  const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const titleMissing = title.trim() === ''
-  const changed = title.trim() !== course.title || description.trim() !== course.description || status !== course.status
+  const changed =
+    title.trim() !== initial.title || description.trim() !== initial.description || status !== initial.status
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (titleMissing || !changed) return
+    if (saving || titleMissing || !changed) return
     setSaving(true)
     setError(null)
     try {
-      onSaved(await coursesApi.update(course.id, { title, description, status }))
+      await onSave({ title: title.trim(), description: description.trim(), status })
     } catch (err) {
       setError((err as Error).message)
       setSaving(false)
@@ -45,11 +56,11 @@ export function CourseEditForm({ course, onSaved, onCancel }: {
         <Input
           id="course-title"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          aria-invalid={titleMissing || undefined}
+          onChange={(e) => { setTitle(e.target.value); setTouched(true) }}
+          aria-invalid={(touched && titleMissing) || undefined}
           autoFocus
         />
-        {titleMissing && <p className="text-[13px] text-destructive">제목을 입력해 주세요.</p>}
+        {touched && titleMissing && <p className="text-[13px] text-destructive">제목을 입력해 주세요.</p>}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -92,10 +103,10 @@ export function CourseEditForm({ course, onSaved, onCancel }: {
 
       <div className="flex gap-2">
         <Button type="submit" disabled={saving || titleMissing || !changed}>
-          {saving ? '저장하는 중...' : '저장'}
+          {saving ? '저장하는 중...' : submitLabel}
         </Button>
-        <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-          취소
+        <Button asChild variant="outline">
+          <a href={cancelHref} className="no-underline">취소</a>
         </Button>
       </div>
     </form>

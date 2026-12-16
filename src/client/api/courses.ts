@@ -1,10 +1,12 @@
-import type { Course, CourseUpdate, OutlineOrder, StepWithTasks } from '../../shared/models/index.ts'
+import type { Course, CourseStatus, CourseUpdate, OutlineOrder, StepWithTasks } from '../../shared/models/index.ts'
 import { request } from './client.ts'
 
 const path = (id: string) => `/courses/${encodeURIComponent(id)}`
 
 export const coursesApi = {
   list: () => request<Course[]>('/courses'),
+  create: (input: { title: string; description?: string; status?: CourseStatus }) =>
+    request<Course>('/courses', { method: 'POST', body: input }),
   get: (id: string) => request<Course>(path(id)),
   steps: (id: string) => request<StepWithTasks[]>(`${path(id)}/steps`),
   reorder: (id: string, order: OutlineOrder) =>

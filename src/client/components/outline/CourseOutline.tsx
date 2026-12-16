@@ -1,23 +1,26 @@
-import { ArrowUpDown, Pencil } from 'lucide-react'
+import { ArrowUpDown, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { Course, StepWithTasks } from '../../../shared/models/index.ts'
 import { Button } from '@/components/ui/button'
 import { coursesApi } from '../../api/index.ts'
-import { useAsync } from '../../hooks/index.ts'
-import { CourseEditForm } from '../course/CourseEditForm.tsx'
+import type { AsyncState } from '../../hooks/index.ts'
+import { stepNewPath } from '../../utils/index.ts'
 import { OutlineList } from './OutlineList.tsx'
 import { OutlineSkeleton } from './OutlineSkeleton.tsx'
 
 // 선택한 코스의 목차: 스텝 1, 2, 3 … 아래에 태스크 1.1, 1.2 …
 // 번호와 세로선이 Lucademy 관리자 화면의 대표 모양이다.
-// '코스 수정'을 누르면 같은 자리에 수정 폼이 나오고, 저장하거나 취소하면 목차로 돌아온다.
-// '순서 변경'을 누르면 연필 대신 손잡이가 나와 끌어서 옮길 수 있고, 바꾼 순서는 '저장'을 눌러야 시트에 반영된다.
-export function CourseOutline({ course, onSaved }: {
+// 추가·수정은 모두 자기 페이지로 이동해서 한다. 코스 수정은 코스 표의 각 줄에, 스텝 추가는 목차 맨 끝에,
+// 스텝·태스크 수정과 태스크 추가는 목차 안에 있다(OutlineList).
+// '순서 변경'을 누르면 손잡이가 나와 끌어서 옮길 수 있고, 바꾼 순서는 '저장'을 눌러야 시트에 반영된다.
+// 목차는 페이지가 불러와 넘겨준다(오른쪽 태스크 내용 패널도 같은 목차를 쓴다).
+export function CourseOutline({ course, outline: outlineState, selectedTaskId, onSelectTask }: {
   course: Course
-  onSaved: (course: Course) => void
+  outline: AsyncState<StepWithTasks[]>
+  selectedTaskId?: string
+  onSelectTask: (taskId: string) => void
 }) {
-  const { data: steps, setData: setSteps, error, loading } = useAsync(() => coursesApi.steps(course.id), [course.id])
-  const [editing, setEditing] = useState(false)
+  const { data: steps, setData: setSteps, error, loading } = outlineState
   const [draft, setDraft] = useState<StepWithTasks[] | null>(null) // 순서를 바꾸는 중인 목차
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -46,19 +49,6 @@ export function CourseOutline({ course, onSaved }: {
     }
   }
 
-  if (editing) {
-    return (
-      <div className="flex flex-col gap-5 p-6">
-        <h2 className="text-lg leading-snug font-bold">코스 수정</h2>
-        <CourseEditForm
-          course={course}
-          onSaved={(saved) => { onSaved(saved); setEditing(false) }}
-          onCancel={() => setEditing(false)}
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="flex flex-col gap-5 p-6">
       <div className="flex items-start justify-between gap-3">
@@ -74,18 +64,12 @@ export function CourseOutline({ course, onSaved }: {
             <Button variant="outline" onClick={closeReorder} disabled={saving}>취소</Button>
           </div>
         ) : (
-          <div className="flex shrink-0 gap-2">
-            {canReorder && (
-              <Button variant="outline" onClick={() => setDraft(steps)}>
-                <ArrowUpDown />
-                순서 변경
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil />
-              코스 수정
+          canReorder && (
+            <Button variant="outline" onClick={() => setDraft(steps)} className="shrink-0">
+              <ArrowUpDown />
+              순서 변경
             </Button>
-          </div>
+          )
         )}
       </div>
 
@@ -93,9 +77,7 @@ export function CourseOutline({ course, onSaved }: {
 
       {error && <p className="text-destructive">목차를 불러오지 못했어요. ({error})</p>}
       {loading && <OutlineSkeleton />}
-      {steps?.length === 0 && (
-        <p className="text-muted-foreground">아직 스텝이 없어요. 시트의 steps 탭에 이 코스의 스텝을 추가해 보세요.</p>
-      )}
+      {steps?.length === 0 && <p className="text-muted-foreground">아직 스텝이 없어요. 첫 스텝을 추가해 보세요.</p>}
 
       {outline && outline.length > 0 && (
         <OutlineList
@@ -104,7 +86,18 @@ export function CourseOutline({ course, onSaved }: {
           reordering={draft !== null}
           disabled={saving}
           onReorder={setDraft}
+          selectedTaskId={selectedTaskId}
+          onSelectTask={onSelectTask}
         />
+      )}
+
+      {steps && !draft && (
+        <Button asChild variant="ghost" className="w-fit text-muted-foreground">
+          <a href={stepNewPath(course.id)} className="no-underline">
+            <Plus />
+            스텝 추가
+          </a>
+        </Button>
       )}
     </div>
   )

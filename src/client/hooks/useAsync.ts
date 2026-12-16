@@ -22,3 +22,6 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList) {
 
   return { data, setData, error, loading: data === null && error === null }
 }
+
+/** useAsync가 돌려주는 값. 불러온 결과를 다른 컴포넌트에 그대로 넘길 때 쓴다. */
+export type AsyncState<T> = ReturnType<typeof useAsync<T>>

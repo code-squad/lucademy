@@ -1,7 +1,7 @@
 // /api/courses
 import { Router } from 'express'
 import type { CourseUpdate, OutlineOrder } from '../../shared/models/index.ts'
-import { getCourse, getOutline, listCourses, reorderOutline, updateCourse } from '../repositories/index.ts'
+import { createCourse, createStep, getCourse, getOutline, listCourses, reorderOutline, updateCourse } from '../repositories/index.ts'
 import { isText } from '../utils/index.ts'
 
 export const coursesRouter = Router()
@@ -9,6 +9,21 @@ export const coursesRouter = Router()
 // 코스 목록
 coursesRouter.get('/', async (_req, res) => {
   res.json(await listCourses())
+})
+
+// 코스 만들기: title은 꼭, description은 선택. 새 코스는 초안으로 시작하고 목록 맨 뒤에 붙는다.
+coursesRouter.post('/', async (req, res) => {
+  const { title, description, status } = req.body ?? {}
+  if (!isText(title)) return void res.status(400).json({ error: '제목을 입력해 주세요.' })
+  if (description !== undefined && typeof description !== 'string') {
+    return void res.status(400).json({ error: 'description은 문자열입니다.' })
+  }
+  if (status !== undefined && status !== 'draft' && status !== 'published') {
+    return void res.status(400).json({ error: "status는 'draft' 또는 'published'입니다." })
+  }
+
+  const course = await createCourse({ title: title.trim(), description: description?.trim(), status })
+  res.status(201).json(course)
 })
 
 // 코스 하나
@@ -52,6 +67,16 @@ coursesRouter.get('/:id/steps', async (req, res) => {
   if (!course) return void res.status(404).json({ error: '코스를 찾을 수 없습니다.' })
 
   res.json(await getOutline(course.id))
+})
+
+// 스텝 추가: 코스 목차 맨 끝에 붙는다
+coursesRouter.post('/:id/steps', async (req, res) => {
+  const { title } = req.body ?? {}
+  if (!isText(title)) return void res.status(400).json({ error: '제목을 입력해 주세요.' })
+  const course = await getCourse(req.params.id)
+  if (!course) return void res.status(404).json({ error: '코스를 찾을 수 없습니다.' })
+
+  res.status(201).json(await createStep({ courseId: course.id, title: title.trim() }))
 })
 
 // 목차 순서 변경: 스텝과 태스크의 순서를 한 번에 저장한다 (태스크는 같은 스텝 안에서만 움직인다)

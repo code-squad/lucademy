@@ -2,7 +2,7 @@
 
 나에게 필요한 LMS를 직접 만들 수 있는, 확장 가능한 최소 기반. → [GOAL.md](GOAL.md)
 
-현재 단계: **콘텐츠 화면 (코스 표 + 선택한 코스의 목차) + 조회 API**
+현재 단계: **콘텐츠 화면 (코스 표 + 선택한 코스의 목차) + 코스·스텝·태스크 추가·수정**
 
 ## 파일
 ```
@@ -10,19 +10,24 @@ src/
 ├── client/                  # 화면 (Vite + React + Tailwind + shadcn/ui)
 │   ├── main.tsx             #   진입점 (React 마운트)
 │   ├── app/                 #   App · router (주소 → 페이지)
-│   ├── pages/               #   화면 단위. 폴더 모양 = 주소 모양
-│   │   ├── CourseListPage   #     /
+│   ├── pages/               #   화면 단위. 폴더 모양 = 주소 모양 (관리자 주소는 모두 /a 로 시작)
+│   │   ├── CourseListPage   #     /a
 │   │   ├── NotFoundPage     #     없는 주소
 │   │   └── courses/
-│   │       ├── CourseDetailPage    # /courses/:courseId
-│   │       ├── steps/StepEditPage  # /courses/:courseId/steps/:stepId/edit
-│   │       └── tasks/TaskEditPage  # /courses/:courseId/tasks/:taskId/edit
+│   │       ├── CourseNewPage       # /a/courses/new
+│   │       ├── CourseEditPage      # /a/courses/:courseId/edit
+│   │       ├── steps/StepNewPage   # /a/courses/:courseId/steps/new
+│   │       ├── steps/StepEditPage  # /a/courses/:courseId/steps/:stepId/edit
+│   │       ├── tasks/TaskNewPage   # /a/courses/:courseId/steps/:stepId/tasks/new
+│   │       └── tasks/TaskEditPage  # /a/courses/:courseId/tasks/:taskId/edit
 │   ├── components/          #   화면을 이루는 조각
 │   │   ├── common/          #     여러 곳에서 쓰는 작은 조각 (스켈레톤 · 끌어다 놓는 목록)
 │   │   ├── layout/          #     모든 화면에 공통인 틀
-│   │   ├── course/          #     코스 자체 (표 · 수정 폼 · 상태 배지)
+│   │   ├── course/          #     코스 자체 (표 · 만들기·수정 폼 · 상태 배지)
 │   │   ├── outline/         #     코스의 목차 (스텝·태스크 목록, 순서 변경)
-│   │   ├── content/         #     스텝·태스크 수정 화면
+│   │   ├── content/         #     스텝·태스크 추가·수정 화면
+│   │   ├── markdown/        #     마크다운 보기(MarkdownView)·쓰기(MarkdownEditor)
+│   │   ├── task/            #     목차에서 고른 태스크의 내용 패널
 │   │   └── ui/              #     shadcn 원본
 │   ├── lib/                 #   shadcn 도우미 (cn)
 │   ├── api/                 #   서버 호출 (client.ts 공통 request + 리소스별 파일)
@@ -103,7 +108,14 @@ npm run try
 npm run dev
 ```
 화면과 API가 함께 뜬다.
-- 화면: http://localhost:5173 (코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `코스 수정`을 누르면 그 자리에서 수정 · 스텝·태스크 옆 연필을 누르면 수정 페이지로 이동 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
+- 관리자 화면: http://localhost:5173/a (관리자 주소는 모두 `/a`로 시작하고 `/`는 아직 `/a`로 넘어간다 · 코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
+  - 태스크를 누르면 목차가 왼쪽으로 밀리고 오른쪽에 태스크 내용(마크다운)이 열린다. `?task=`에 저장되고, ✕나 Esc로 닫는다. 좁은 화면에서는 내용만 보인다.
+  - 태스크 내용은 마크다운으로 쓴다. 수정 페이지의 편집기에서 `작성`/`미리보기`를 오가며 확인한다.
+  - 추가·수정은 모두 자기 페이지로 이동해서 한다. 저장하거나 취소하면 원래 화면으로 돌아온다.
+  - 수정은 모두 줄에 마우스를 올리면 오른쪽 끝에 나오는 연필로 한다(터치 화면에서는 항상 보임).
+  - 코스: 추가는 헤더의 `코스 만들기`, 수정은 코스 표의 각 줄 연필
+  - 스텝: 추가는 목차 맨 끝 `스텝 추가`, 수정은 스텝 줄 연필
+  - 태스크: 추가는 각 스텝 끝 `태스크 추가`, 수정은 태스크 줄 연필
 - API: http://localhost:8787/api (포트 변경: `API_PORT=8788 npm run dev`)
 
 화면에서 `/api/...`로 보낸 요청은 Vite가 API 서버로 넘겨준다.
@@ -113,11 +125,14 @@ npm run dev
 |---|---|---|
 | GET | `/api/health` | 서버 상태 확인 |
 | GET | `/api/courses` | 코스 목록 |
+| POST | `/api/courses` | 코스 만들기 (`title` 필수, `description`·`status` 선택, 초안으로 시작) |
 | GET | `/api/courses/:id` | 코스 하나 |
 | PATCH | `/api/courses/:id` | 코스 정보 수정 (`title`, `description`, `status` 중 보낸 것만 바뀜) |
 | GET | `/api/courses/:id/steps` | 코스 목차 (스텝 목록 + 각 스텝의 `tasks`) |
+| POST | `/api/courses/:id/steps` | 스텝 추가 (`title`, 목차 맨 끝에 붙음) |
 | PUT | `/api/courses/:id/order` | 목차 순서 변경 (`{ steps: [{ id, taskIds }] }`, 코스의 모든 스텝·태스크를 순서대로) |
 | PATCH | `/api/steps/:id` | 스텝 수정 (`title`) |
+| POST | `/api/steps/:id/tasks` | 태스크 추가 (`title` 필수, `content` 선택, 스텝 맨 끝에 붙음) |
 | PATCH | `/api/tasks/:id` | 태스크 수정 (`title`, `content` 중 보낸 것만 바뀜) |
 
 예시:
