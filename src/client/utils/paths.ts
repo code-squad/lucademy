@@ -22,6 +22,8 @@ export function safeAdminNext(next: string | null): string {
   return next
 }
 export const coursePath = (courseId: string) => `${ADMIN_BASE}?course=${e(courseId)}`
+/** 콘텐츠 화면에서 그 태스크 내용을 연 채로 */
+export const taskPath = (courseId: string, taskId: string) => `${coursePath(courseId)}&task=${e(taskId)}`
 export const courseNewPath = () => `${ADMIN_BASE}/courses/new`
 export const courseEditPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/edit`
 export const stepNewPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/steps/new`
