@@ -1,0 +1,110 @@
+/*
+ * Lucademy 관리자 디자인 토큰 (A안 목차형)
+ * - 색·반경·글꼴은 모두 :root 변수로만 정한다. 화면 코드에는 색 값을 직접 쓰지 않는다.
+ * - Tailwind에서는 bg-primary, text-muted-foreground, rounded-lg 처럼 변수 이름으로 쓴다.
+ * - 이름은 shadcn/ui 규칙을 따른다. 색을 바꾸려면 아래 :root 값만 고치면 된다.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+/* Pretendard 가변 폰트 + 동적 서브셋: 화면에 나온 글자가 든 조각만 내려받는다 */
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+/* D2Coding 400 (코드용, 약 1.7MB): 화면에 코드가 있을 때만 내려받는다 */
+@import "@fontsource/d2coding/400.css";
+
+@theme inline {
+  --font-sans: var(--font-family);
+  --font-heading: var(--font-family);
+  --font-mono: var(--font-family-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* 글꼴 */
+  --font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --font-family-mono: 'D2Coding', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;  /* 코드 */
+
+  /* 바탕과 글자 */
+  --background: #f5f7f8;
+  --foreground: #1d2a31;
+  --card: #ffffff;
+  --card-foreground: #1d2a31;
+  --popover: #ffffff;
+  --popover-foreground: #1d2a31;
+
+  /* 주요 색 (차분한 청록) */
+  --primary: #2c6a6e;
+  --primary-foreground: #ffffff;
+  --secondary: #edf1f3;
+  --secondary-foreground: #1d2a31;
+  --muted: #edf1f3;
+  --muted-foreground: #56656d;
+  --accent: #e2efee;            /* 선택한 행, 목차 번호 배경 */
+  --accent-foreground: #1f4f52;
+  --destructive: #b42318;
+
+  /* 선과 입력 */
+  --border: #dae2e5;
+  --input: #dae2e5;
+  --ring: #2c6a6e;
+
+  /* 모서리 */
+  --radius: 0.625rem;           /* 10px */
+
+  /* 사이드바 */
+  --sidebar: #ebf0f2;
+  --sidebar-foreground: #1d2a31;
+  --sidebar-primary: #2c6a6e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;    /* 현재 메뉴 */
+  --sidebar-accent-foreground: #1d2a31;
+  --sidebar-border: #dae2e5;
+  --sidebar-ring: #2c6a6e;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  code, pre, kbd {
+    @apply font-mono;
+  }
+}
