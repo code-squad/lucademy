@@ -183,7 +183,7 @@ Netlify 사이트 설정 → **Environment variables**에 `.env`와 같은 이�
 - **시트 준비는 배포된 쪽에서 하지 않는다**: 함수는 요청마다 새로 뜰 수 있어서 서버 시작 때 하던 시트 준비(없는 탭·컬럼 추가)를 건너뛴다. 새 표·컬럼을 추가했으면 로컬에서 `npm run dev`를 한 번 켜서 준비한다.
 - **https 쿠키**: 함수는 Netlify 앞단의 `X-Forwarded-Proto`를 믿도록(`trust proxy`) 되어 있어, https 접속이면 로그인 쿠키에 `secure`가 붙는다.
 - **시트 읽기 한도**: 구글 시트 API는 서비스 계정 하나당 분당 60번 읽기가 한도다. 지금은 화면 하나에 시트를 4번쯤 읽으므로, 사람이 몰리면 429 오류가 날 수 있다.
-- **함수 크기**: `googleapis` 패키지가 모든 구글 API를 담고 있어 함수 묶음이 34MB쯤 된다(Netlify 한도 안). 오래 쉬었다가 첫 요청이 올 때 조금 느릴 수 있다. 시트만 담은 `@googleapis/sheets`로 바꾸면 줄어든다.
+- **함수 크기**: 구글 API는 시트만 담은 `@googleapis/sheets`를 써서 함수 묶음이 2MB쯤이다. 전체 `googleapis`(34MB)는 쓰지 않는다. 다른 구글 API가 필요하면 그 API만 담은 `@googleapis/<이름>` 패키지를 추가한다.
 
 ## API
 API도 화면처럼 둘로 나눈다.

@@ -1,6 +1,7 @@
 // 구글 스프레드시트를 표처럼 읽고 쓰는 코드.
 // 시트의 탭 하나 = 표 하나, 첫 행 = 컬럼 이름.
-import { google } from 'googleapis'
+// 시트 API만 담은 @googleapis/sheets를 쓴다(전체 googleapis보다 훨씬 작아 Netlify 함수가 빨리 뜬다).
+import { auth, sheets as sheetsApi } from '@googleapis/sheets'
 
 /** 표 이름과 필요한 컬럼. 시트에서는 순서가 달라도 된다. 컬럼을 바꾸면 src/shared/models/도 같이 바꾼다. */
 export const TABLES = {
@@ -22,9 +23,9 @@ if (!GOOGLE_SHEET_ID || !GOOGLE_SERVICE_ACCOUNT_EMAIL || !GOOGLE_PRIVATE_KEY) {
 }
 
 const spreadsheetId = GOOGLE_SHEET_ID
-const sheets = google.sheets({
+const sheets = sheetsApi({
   version: 'v4',
-  auth: new google.auth.JWT({
+  auth: new auth.JWT({
     email: GOOGLE_SERVICE_ACCOUNT_EMAIL,
     key: GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
     scopes: ['https://www.googleapis.com/auth/spreadsheets'],
