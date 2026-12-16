@@ -6,15 +6,18 @@ import { PageHeader, Panel, UserBulkResult, UserSelectionBar, UserTable, UserTab
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAsync } from '@/hooks/index.ts'
-import { randomPassword, userNewPath, usersPath } from '@/utils/index.ts'
+import {
+  DEFAULT_USER_SORT, nextUserSort, randomPassword, sortUsers, type UserSort, userNewPath, usersPath,
+} from '@/utils/index.ts'
 
 // /a/users — 관리자가 만든 수강생 계정 목록.
-// 이름·아이디로 찾고, 여러 명을 골라 비밀번호를 초기화하거나 삭제한다.
+// 이름·아이디로 찾고, 표 머리를 눌러 정렬하고, 여러 명을 골라 비밀번호를 초기화하거나 삭제한다.
 // 비밀번호를 초기화하면 새 비밀번호를 이 화면에서만 보여주고 CSV로 내려받게 한다.
 export function UserListPage() {
   const { data: loaded, error, loading } = useAsync(usersApi.list, [])
   const [removed, setRemoved] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<UserSort>(DEFAULT_USER_SORT)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [resetResult, setResetResult] = useState<UserCreate[] | null>(null)
 
@@ -22,9 +25,10 @@ export function UserListPage() {
   const users = useMemo(() => loaded?.filter((u) => !removed.has(u.id)), [loaded, removed])
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!users || q === '') return users
-    return users.filter((u) => u.name.toLowerCase().includes(q) || u.loginId.includes(q))
-  }, [users, query])
+    if (!users) return users
+    const found = q === '' ? users : users.filter((u) => u.name.toLowerCase().includes(q) || u.loginId.includes(q))
+    return sortUsers(found, sort)
+  }, [users, query, sort])
   const picked = users?.filter((u) => selected.has(u.id)) ?? []
 
   function toggle(id: string) {
@@ -126,7 +130,14 @@ export function UserListPage() {
           <p className="p-5 text-muted-foreground">아직 수강생이 없어요. 수강생 추가에서 명단을 붙여넣어 한 번에 만들 수 있어요.</p>
         )}
         {shown && shown.length > 0 && (
-          <UserTable users={shown} selected={selected} onToggle={toggle} onToggleAll={toggleAll} />
+          <UserTable
+            users={shown}
+            selected={selected}
+            onToggle={toggle}
+            onToggleAll={toggleAll}
+            sort={sort}
+            onSort={(key) => setSort((s) => nextUserSort(s, key))}
+          />
         )}
         {users && users.length > 0 && shown?.length === 0 && (
           <p className="p-5 text-muted-foreground">"{query.trim()}"에 맞는 수강생이 없어요.</p>
