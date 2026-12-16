@@ -1,9 +1,9 @@
 import { ChevronLeft } from 'lucide-react'
 import { Fragment } from 'react'
-import { coursesApi } from '../api/index.ts'
-import { PageHeader, Panel, SkeletonText, StatusBadge } from '../components/index.ts'
-import { useAsync } from '../hooks/index.ts'
-import { formatDate } from '../utils/index.ts'
+import { coursesApi } from '@/api/index.ts'
+import { PageHeader, Panel, SkeletonText, StatusBadge } from '@/components/index.ts'
+import { useAsync } from '@/hooks/index.ts'
+import { formatDate } from '@/utils/index.ts'
 
 export function CourseDetailPage({ id }: { id: string }) {
   const { data: course, error, loading } = useAsync(() => coursesApi.get(id), [id])

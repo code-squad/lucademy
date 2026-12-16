@@ -9,9 +9,21 @@
 src/
 ├── client/                  # 화면 (Vite + React + Tailwind + shadcn/ui)
 │   ├── main.tsx             #   진입점 (React 마운트)
-│   ├── app/                 #   App · router (주소 → 페이지: / , /courses/:id , 스텝·태스크 수정)
-│   ├── pages/               #   화면 단위 (코스 목록 · 코스 상세 · 스텝/태스크 수정 · 404)
-│   ├── components/          #   재사용 UI (layout/ 공통 틀 · course/ 코스 조각 · ui/ shadcn 원본)
+│   ├── app/                 #   App · router (주소 → 페이지)
+│   ├── pages/               #   화면 단위. 폴더 모양 = 주소 모양
+│   │   ├── CourseListPage   #     /
+│   │   ├── NotFoundPage     #     없는 주소
+│   │   └── courses/
+│   │       ├── CourseDetailPage    # /courses/:courseId
+│   │       ├── steps/StepEditPage  # /courses/:courseId/steps/:stepId/edit
+│   │       └── tasks/TaskEditPage  # /courses/:courseId/tasks/:taskId/edit
+│   ├── components/          #   화면을 이루는 조각
+│   │   ├── common/          #     여러 곳에서 쓰는 작은 조각 (스켈레톤 · 끌어다 놓는 목록)
+│   │   ├── layout/          #     모든 화면에 공통인 틀
+│   │   ├── course/          #     코스 자체 (표 · 수정 폼 · 상태 배지)
+│   │   ├── outline/         #     코스의 목차 (스텝·태스크 목록, 순서 변경)
+│   │   ├── content/         #     스텝·태스크 수정 화면
+│   │   └── ui/              #     shadcn 원본
 │   ├── lib/                 #   shadcn 도우미 (cn)
 │   ├── api/                 #   서버 호출 (client.ts 공통 request + 리소스별 파일)
 │   ├── hooks/               #   커스텀 훅 (useAsync: 로딩·오류 상태)
