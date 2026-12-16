@@ -1,7 +1,7 @@
 import { ListOrdered, LogOut, Settings, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { adminApi } from '../../api/index.ts'
-import { adminHomePath, adminLoginPath } from '../../utils/index.ts'
+import { adminHomePath, adminLoginPath, usersPath } from '../../utils/index.ts'
 
 // 왼쪽 메뉴. 모든 관리자 화면에 똑같이 나온다. 맨 아래에 로그인한 관리자와 로그아웃 버튼이 있다.
 export function Sidebar({ adminId }: { adminId: string }) {
@@ -9,6 +9,10 @@ export function Sidebar({ adminId }: { adminId: string }) {
     await adminApi.logout().catch(() => {})
     window.location.assign(adminLoginPath())
   }
+
+  // 지금 주소로 어느 메뉴에 있는지 고른다. 수강생 화면이 아니면 모두 콘텐츠 쪽 화면이다.
+  const { pathname } = window.location
+  const onUsers = pathname === usersPath() || pathname.startsWith(`${usersPath()}/`)
 
   return (
     <aside className="flex flex-col gap-8 border-b border-sidebar-border bg-sidebar px-4 py-6 text-sidebar-foreground md:w-58 md:shrink-0 md:border-r md:border-b-0">
@@ -20,9 +24,8 @@ export function Sidebar({ adminId }: { adminId: string }) {
       </a>
 
       <nav aria-label="관리자 메뉴" className="flex flex-col gap-1">
-        <NavItem href={adminHomePath()} icon={<ListOrdered />} active>콘텐츠</NavItem>
-        <NavItem icon={<Users />}>수강생</NavItem>
-        <NavItem icon={<Settings />}>설정</NavItem>
+        <NavItem href={adminHomePath()} icon={<ListOrdered />} active={!onUsers}>콘텐츠</NavItem>
+        <NavItem href={usersPath()} icon={<Users />} active={onUsers}>수강생</NavItem>
       </nav>
 
       <div className="flex items-center justify-between gap-2 border-t border-sidebar-border px-2 pt-4 md:mt-auto">
