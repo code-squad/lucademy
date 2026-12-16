@@ -20,6 +20,9 @@ src/
 │   │       ├── steps/StepEditPage  # /a/courses/:courseId/steps/:stepId/edit
 │   │       ├── tasks/TaskNewPage   # /a/courses/:courseId/steps/:stepId/tasks/new
 │   │       └── tasks/TaskEditPage  # /a/courses/:courseId/tasks/:taskId/edit
+│   │   └── users/
+│   │       ├── UserListPage        # /a/users
+│   │       └── UserNewPage         # /a/users/new
 │   ├── components/          #   화면을 이루는 조각
 │   │   ├── common/          #     여러 곳에서 쓰는 작은 조각 (스켈레톤 · 끌어다 놓는 목록)
 │   │   ├── layout/          #     모든 화면에 공통인 틀
@@ -28,6 +31,7 @@ src/
 │   │   ├── content/         #     스텝·태스크 추가·수정 화면
 │   │   ├── markdown/        #     마크다운 보기(MarkdownView)·쓰기(MarkdownEditor)
 │   │   ├── task/            #     목차에서 고른 태스크의 내용 패널
+│   │   ├── user/            #     수강생 계정 (표 · 선택 막대 · 명단으로 여러 명 만들기 · 비밀번호 결과)
 │   │   └── ui/              #     shadcn 원본
 │   ├── lib/                 #   shadcn 도우미 (cn)
 │   ├── api/                 #   서버 호출 (client.ts 공통 request + 리소스별 파일)
@@ -43,10 +47,11 @@ src/
 │   │   ├── admin-session.ts #     /api/admin/session (관리자 로그인·로그아웃)
 │   │   ├── courses.ts       #     /api/courses
 │   │   ├── steps.ts         #     /api/steps
-│   │   └── tasks.ts         #     /api/tasks
+│   │   ├── tasks.ts         #     /api/tasks
+│   │   └── users.ts         #     /api/users (수강생 계정)
 │   ├── repositories/        #   코스·스텝·태스크 조회·추가 (시트 값 → 타입 변환)
 │   ├── db/sheets.ts         #   시트 읽기·쓰기 (탭 하나 = 표 하나, 첫 행 = 컬럼 이름)
-│   ├── auth/                #   관리자 로그인 확인 · 서명한 쿠키
+│   ├── auth/                #   관리자 로그인 확인 · 서명한 쿠키 · 비밀번호 해시(scrypt)
 │   ├── middlewares/         #   404 · 오류 처리 · 관리자만 통과(requireAdmin)
 │   └── utils/               #   공용 작은 함수 (검증, 정렬)
 └── shared/models/           # 코스·스텝·태스크 타입 (화면·서버 공용)
@@ -115,6 +120,15 @@ npm run dev
 화면과 API가 함께 뜬다.
 - 관리자 화면: http://localhost:5173/a (먼저 `/a/login`에서 `.env`의 `ADMIN_ID`·`ADMIN_PASSWORD`로 로그인한다. 로그인은 7일 동안 유지되고 왼쪽 메뉴 아래 `로그아웃`으로 끝낸다 · 관리자 주소는 모두 `/a`로 시작하고 `/`는 아직 `/a`로 넘어간다 · 코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `순서 변경`을 누르고 손잡이를 끌어 옮긴 뒤 저장)
   - 태스크를 누르면 목차가 왼쪽으로 밀리고 오른쪽에 태스크 내용(마크다운)이 열린다. `?task=`에 저장되고, ✕나 Esc로 닫는다. 좁은 화면에서는 내용만 보인다.
+  - 수강생: 왼쪽 메뉴 `수강생`(`/a/users`)에서 목록을 보고 이름·아이디로 찾는다. `수강생 추가`에서 명단을 붙여넣어 여러 명을 한 번에 만든다.
+    - 한 줄에 한 명: `이름` 또는 `이름, 아이디` (엑셀·구글 시트에서 두 칸을 복사해 붙여넣어도 된다. 첫 줄이 `이름`이면 머리글로 보고 건너뛴다)
+    - 아이디를 비운 줄은 `아이디 앞부분 + 번호`(예: `student001`)로 만들고, 이미 있는 아이디는 건너뛴다. 비밀번호는 줄마다 10자로 자동으로 정한다.
+    - 미리보기에서 겹치는 아이디·잘못된 값을 줄마다 알려주고, 모두 고쳐야 만들 수 있다. 한 번에 300명까지.
+    - 만든 뒤 아이디·처음 비밀번호를 CSV로 내려받거나 표로 복사해 학생들에게 나눠 준다. 비밀번호는 시트에 해시로만 저장되므로 이 화면을 떠나면 다시 볼 수 없다.
+  - 삭제·비밀번호 초기화: 목록에서 체크박스(또는 줄)로 여러 명을 고르면 표 위에 막대가 나온다. 막대 안에서 한 번 더 확인한 뒤 실행한다.
+    - 비밀번호 초기화: 고른 사람마다 새 비밀번호(10자)를 정하고, 만들 때처럼 CSV로 내려받거나 복사해 나눠 준다.
+    - 삭제: 시트에서 그 행을 지운다. 되돌릴 수 없다.
+    - 검색으로 가려진 줄도 선택은 남아 있으므로, 확인 문구에 고른 사람 이름이 나온다.
   - 태스크 내용은 마크다운으로 쓴다. 수정 페이지의 편집기에서 `작성`/`미리보기`를 오가며 확인한다.
   - 추가·수정은 모두 자기 페이지로 이동해서 한다. 저장하거나 취소하면 원래 화면으로 돌아온다.
   - 수정은 모두 줄에 마우스를 올리면 오른쪽 끝에 나오는 연필로 한다(터치 화면에서는 항상 보임).
@@ -145,6 +159,10 @@ npm run dev
 | PATCH | `/api/steps/:id` | 스텝 수정 (`title`) |
 | POST | `/api/steps/:id/tasks` | 태스크 추가 (`title` 필수, `content` 선택, 스텝 맨 끝에 붙음) |
 | PATCH | `/api/tasks/:id` | 태스크 수정 (`title`, `content` 중 보낸 것만 바뀜) |
+| GET | `/api/users` | 수강생 목록 (비밀번호 해시는 담지 않음) |
+| POST | `/api/users/passwords` | 비밀번호 초기화 (`{ users: [{ id, password }] }`, 새 비밀번호는 화면이 정하고 서버는 해시만 저장. 없는 계정이 섞이면 404이고 아무것도 바꾸지 않음) |
+| DELETE | `/api/users` | 수강생 삭제 (`{ ids: [...] }`, 시트에서 행을 지움. 이미 없는 계정은 건너뜀) |
+| POST | `/api/users` | 수강생 여러 명 만들기 (`{ users: [{ loginId, name, password }] }`, 최대 300명. `loginId` 영문·숫자·`._-` 3~32자, `password` 8자 이상. 아이디는 소문자로 저장. 하나라도 잘못되면 400, 아이디가 겹치면 409이고 아무도 만들지 않음. 시트에는 한 번에 추가) |
 
 예시 (로그인 쿠키를 파일에 받아 두고 쓴다):
 ```bash

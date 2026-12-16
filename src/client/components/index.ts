@@ -5,6 +5,7 @@
 // content/  스텝·태스크 추가·수정 화면
 // markdown/ 마크다운 보기(MarkdownView)·쓰기(MarkdownEditor)
 // task/     목차에서 고른 태스크의 내용 패널
+// user/     수강생 계정 (표 · 선택 막대 · 명단으로 여러 명 만들기 · 만든 결과)
 // ui/       shadcn 원본 컴포넌트 (직접 고치지 않고, 여기서 내보내지 않는다)
 export * from './common/BackLink.tsx'
 export * from './common/EditLink.tsx'
@@ -23,3 +24,7 @@ export * from './content/ContentFormView.tsx'
 export * from './markdown/MarkdownView.tsx'
 export * from './markdown/MarkdownEditor.tsx'
 export * from './task/TaskView.tsx'
+export * from './user/UserTable.tsx'
+export * from './user/UserBulkForm.tsx'
+export * from './user/UserBulkResult.tsx'
+export * from './user/UserSelectionBar.tsx'

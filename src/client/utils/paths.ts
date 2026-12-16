@@ -31,3 +31,5 @@ export const taskNewPath = (courseId: string, stepId: string) =>
   `${ADMIN_BASE}/courses/${e(courseId)}/steps/${e(stepId)}/tasks/new`
 export const taskEditPath = (courseId: string, taskId: string) =>
   `${ADMIN_BASE}/courses/${e(courseId)}/tasks/${e(taskId)}/edit`
+export const usersPath = () => `${ADMIN_BASE}/users`
+export const userNewPath = () => `${ADMIN_BASE}/users/new`

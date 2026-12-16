@@ -9,6 +9,8 @@
 //   /a/courses/:courseId/steps/:stepId/edit          → pages/courses/steps/StepEditPage
 //   /a/courses/:courseId/steps/:stepId/tasks/new     → pages/courses/tasks/TaskNewPage
 //   /a/courses/:courseId/tasks/:taskId/edit          → pages/courses/tasks/TaskEditPage
+//   /a/users                                         → pages/users/UserListPage
+//   /a/users/new                                     → pages/users/UserNewPage
 import { CourseListPage } from '../pages/CourseListPage.tsx'
 import { NotFoundPage } from '../pages/NotFoundPage.tsx'
 import { CourseEditPage } from '../pages/courses/CourseEditPage.tsx'
@@ -17,6 +19,8 @@ import { StepEditPage } from '../pages/courses/steps/StepEditPage.tsx'
 import { StepNewPage } from '../pages/courses/steps/StepNewPage.tsx'
 import { TaskEditPage } from '../pages/courses/tasks/TaskEditPage.tsx'
 import { TaskNewPage } from '../pages/courses/tasks/TaskNewPage.tsx'
+import { UserListPage } from '../pages/users/UserListPage.tsx'
+import { UserNewPage } from '../pages/users/UserNewPage.tsx'
 import { ADMIN_BASE } from '../utils/index.ts'
 
 // 주소가 pattern과 맞으면 :자리의 값들을(디코딩해서) 돌려준다
@@ -27,6 +31,8 @@ export function route(adminPathname: string) {
   const pathname = adminPathname.slice(ADMIN_BASE.length) || '/'
   if (pathname === '/') return <CourseListPage />
   if (/^\/courses\/new\/?$/.test(pathname)) return <CourseNewPage />
+  if (/^\/users\/?$/.test(pathname)) return <UserListPage />
+  if (/^\/users\/new\/?$/.test(pathname)) return <UserNewPage />
 
   let p: string[] | undefined
   if ((p = match(pathname, /^\/courses\/([^/]+)\/edit\/?$/))) return <CourseEditPage id={p[0]} />
