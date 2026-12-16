@@ -2,17 +2,21 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from '@/lib/utils'
 
-// 마크다운 글을 화면용으로 바꿔 보여준다. 표·체크리스트·취소선 같은 GFM 문법도 된다.
-// 글 안의 HTML 태그는 실행하지 않고 글자로 둔다(react-markdown 기본값). 색은 global.css의 .markdown이 정한다.
+// 마크다운 글을 읽기 좋은 모양으로 보여준다(태스크 내용 패널, 편집 화면 미리보기).
+// 크기·줄 간격·간격은 velog 글 본문을 따르고 global.css의 .markdown과 --reading-* 변수가 정한다. 글꼴은 화면 전체와 같다.
+// 표·체크리스트·취소선 같은 GFM 문법도 된다. 글 안의 HTML 태그는 실행하지 않고 글자로 둔다(react-markdown 기본값).
 export function MarkdownView({ source, className }: { source: string; className?: string }) {
   return (
-    <div
-      className={cn(
-        'prose markdown max-w-none prose-h1:text-xl prose-h2:text-lg prose-h3:text-base prose-code:rounded-sm prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:border',
-        className,
-      )}
-    >
-      <Markdown remarkPlugins={[remarkGfm]}>{source}</Markdown>
+    <div className={cn('markdown', className)}>
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          // 넓은 표는 본문 밖으로 넘치지 않고 표만 옆으로 밀어 본다
+          table: ({ node: _node, ...props }) => <div className="table-wrap"><table {...props} /></div>,
+        }}
+      >
+        {source}
+      </Markdown>
     </div>
   )
 }
