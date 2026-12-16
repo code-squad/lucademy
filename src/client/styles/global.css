@@ -11,8 +11,6 @@
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 /* D2Coding 400 (코드용, 약 1.7MB): 화면에 코드가 있을 때만 내려받는다 */
 @import "@fontsource/d2coding/400.css";
-/* 마크다운 본문 글꼴·간격 (prose 클래스). 색은 아래 .markdown에서 토큰으로 바꾼다 */
-@plugin "@tailwindcss/typography";
 
 @theme inline {
   --font-sans: var(--font-family);
@@ -57,6 +55,25 @@
   /* 글꼴 */
   --font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   --font-family-mono: 'D2Coding', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;  /* 코드 */
+
+  /* 읽기용 마크다운(태스크 내용): velog 글 본문의 크기·굵기·간격을 따른다. 글꼴은 위 --font-family 그대로 */
+  --reading-width: 768px;          /* 한 줄 길이 */
+  --reading-title-size: 3rem;      /* 글 제목 (태스크 이름) 48px */
+  --reading-title-leading: 1.5;
+  --reading-title-weight: 800;
+  --reading-size: 1.125rem;        /* 본문 18px */
+  --reading-leading: 1.7;
+  --reading-gap: 1em;              /* 문단 사이 */
+  --reading-h1-size: 2.5rem;       /* # 40px */
+  --reading-h2-size: 2rem;         /* ## 32px */
+  --reading-h3-size: 1.5rem;       /* ### 24px */
+  --reading-h4-size: 1.125rem;     /* #### 18px */
+  --reading-heading-leading: 1.5;
+  --reading-heading-weight: 700;
+  --reading-bold-weight: 700;
+  --reading-code-size: 0.875rem;   /* 코드 블록 14px */
+  --reading-quote-border: var(--accent-foreground);  /* 인용문 왼쪽 선 */
+  --reading-quote-bg: var(--secondary);
 
   /* 색상: cambrilearn.com 팔레트 참고 (남색 + 하늘색) */
 
@@ -113,26 +130,100 @@
   }
 }
 
+/* 좁은 화면(velog와 같은 768px 기준)에서는 본문과 제목을 한 단계 줄인다 */
+@media (max-width: 767px) {
+  :root {
+    --reading-title-size: 2.25rem;
+    --reading-size: 1rem;
+    --reading-h1-size: 2.25rem;
+    --reading-h2-size: 1.75rem;
+    --reading-h3-size: 1.375rem;
+    --reading-h4-size: 1rem;
+  }
+}
+
 /*
- * 마크다운 본문(MarkdownView)의 색을 디자인 토큰으로 맞춘다.
- * typography 플러그인의 기본 회색 대신 우리 변수를 쓴다. 레이어 밖에 두어 플러그인 값보다 우선한다.
+ * 읽기용 마크다운(MarkdownView). 블로그 글(velog)처럼 읽기 편하도록 크기·줄 간격·간격을 넉넉히 둔다.
+ * 값은 모두 위 --reading-* 변수에서 온다. components 층이라 화면 코드의 유틸리티 클래스로 덮어쓸 수 있다.
  */
-.prose.markdown {
-  --tw-prose-body: var(--foreground);
-  --tw-prose-headings: var(--foreground);
-  --tw-prose-lead: var(--muted-foreground);
-  --tw-prose-links: var(--accent-foreground);
-  --tw-prose-bold: var(--foreground);
-  --tw-prose-counters: var(--muted-foreground);
-  --tw-prose-bullets: var(--muted-foreground);
-  --tw-prose-hr: var(--border);
-  --tw-prose-quotes: var(--muted-foreground);
-  --tw-prose-quote-borders: var(--border);
-  --tw-prose-captions: var(--muted-foreground);
-  --tw-prose-kbd: var(--foreground);
-  --tw-prose-code: var(--foreground);
-  --tw-prose-pre-code: var(--foreground);
-  --tw-prose-pre-bg: var(--muted);
-  --tw-prose-th-borders: var(--border);
-  --tw-prose-td-borders: var(--border);
+@layer components {
+  .markdown {
+    max-width: var(--reading-width);
+    font-size: var(--reading-size);
+    line-height: var(--reading-leading);
+    letter-spacing: -0.004em;
+    word-break: keep-all;            /* 한글 낱말이 줄 끝에서 쪼개지지 않게 */
+    overflow-wrap: break-word;
+    color: var(--foreground);
+  }
+  .markdown > * + * { margin-top: var(--reading-gap); }
+
+  /* 글 제목: 본문 위에 오는 태스크 이름 */
+  .reading-title {
+    font-size: var(--reading-title-size);
+    line-height: var(--reading-title-leading);
+    font-weight: var(--reading-title-weight);
+    letter-spacing: -0.02em;
+    word-break: keep-all;
+  }
+
+  .markdown :is(h1, h2, h3, h4, h5, h6) {
+    line-height: var(--reading-heading-leading);
+    font-weight: var(--reading-heading-weight);
+  }
+  .markdown h1 { font-size: var(--reading-h1-size); }
+  .markdown h2 { font-size: var(--reading-h2-size); }
+  .markdown h3 { font-size: var(--reading-h3-size); }
+  .markdown :is(h4, h5, h6) { font-size: var(--reading-h4-size); }
+  .markdown > * + :is(h1, h2, h3, h4, h5, h6) { margin-top: 2.5rem; }
+  .markdown > :is(h1, h2, h3, h4, h5, h6) + * { margin-top: 1rem; }
+
+  .markdown :is(strong, b) { font-weight: var(--reading-bold-weight); }
+  .markdown a { color: var(--accent-foreground); text-decoration: underline; text-underline-offset: 0.15em; }
+
+  .markdown :is(ul, ol) { padding-left: 1.75em; }
+  .markdown ul { list-style: disc; }
+  .markdown ol { list-style: decimal; }
+  .markdown li + li,
+  .markdown li > :is(ul, ol),
+  .markdown li > p + p { margin-top: 0.5em; }
+  .markdown ul.contains-task-list { list-style: none; padding-left: 0.25em; }
+  .markdown .task-list-item input { margin-right: 0.5em; accent-color: var(--primary); }
+
+  .markdown blockquote {
+    margin-block: 2rem;
+    padding: 1rem 1rem 1rem 2rem;
+    border-left: 4px solid var(--reading-quote-border);
+    background: var(--reading-quote-bg);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+  .markdown blockquote > * + * { margin-top: var(--reading-gap); }
+
+  .markdown :not(pre) > code {
+    font-size: 0.85em;
+    padding: 0.2em 0.4em;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+  .markdown pre {
+    font-size: var(--reading-code-size);
+    line-height: 1.6;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--secondary);
+    overflow-x: auto;
+    word-break: normal;
+    overflow-wrap: normal;
+    letter-spacing: 0;
+  }
+
+  .markdown hr { border: 0; height: 1px; background: var(--border); margin-block: 2rem; }
+
+  .markdown img { display: block; max-width: 100%; height: auto; margin: 3rem auto; }
+
+  .markdown table { width: 100%; border-collapse: collapse; font-size: 0.875em; line-height: 1.5; }
+  .markdown :is(th, td) { padding: 0.5em 0.75em; border: 1px solid var(--border); text-align: left; }
+  .markdown th { font-weight: var(--reading-bold-weight); background: var(--secondary); }
+  .markdown .table-wrap { overflow-x: auto; }
 }
