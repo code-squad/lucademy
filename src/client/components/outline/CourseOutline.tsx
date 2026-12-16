@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { coursesApi } from '../../api/index.ts'
 import type { AsyncState } from '../../hooks/index.ts'
 import { stepNewPath } from '../../utils/index.ts'
+import { BackIconButton } from '../common/BackLink.tsx'
 import { OutlineList } from './OutlineList.tsx'
 import { OutlineSkeleton } from './OutlineSkeleton.tsx'
 
@@ -14,11 +15,13 @@ import { OutlineSkeleton } from './OutlineSkeleton.tsx'
 // 스텝·태스크 수정과 태스크 추가는 목차 안에 있다(OutlineList).
 // '순서 변경'을 누르면 손잡이가 나와 끌어서 옮길 수 있고, 바꾼 순서는 '저장'을 눌러야 시트에 반영된다.
 // 목차는 페이지가 불러와 넘겨준다(오른쪽 태스크 내용 패널도 같은 목차를 쓴다).
-export function CourseOutline({ course, outline: outlineState, selectedTaskId, onSelectTask }: {
+// onBack: 태스크를 열어 목차가 왼쪽으로 밀려 왔을 때만 넘긴다. 코스 제목 왼쪽에 '←'가 나와 태스크를 닫는다.
+export function CourseOutline({ course, outline: outlineState, selectedTaskId, onSelectTask, onBack }: {
   course: Course
   outline: AsyncState<StepWithTasks[]>
   selectedTaskId?: string
   onSelectTask: (taskId: string) => void
+  onBack?: () => void
 }) {
   const { data: steps, setData: setSteps, error, loading } = outlineState
   const [draft, setDraft] = useState<StepWithTasks[] | null>(null) // 순서를 바꾸는 중인 목차
@@ -52,11 +55,14 @@ export function CourseOutline({ course, outline: outlineState, selectedTaskId, o
   return (
     <div className="flex flex-col gap-5 p-6">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="text-lg leading-snug font-bold">{course.title}</h2>
-          <span className="text-[13px] text-muted-foreground">
-            {steps ? `스텝 ${steps.length}개, 태스크 ${steps.reduce((n, s) => n + s.tasks.length, 0)}개` : '목차'}
-          </span>
+        <div className="flex min-w-0 items-start gap-1">
+          {onBack && <BackIconButton onClick={onBack} label="코스 목록으로" className="-mt-0.5 -ml-2" />}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="text-lg leading-snug font-bold">{course.title}</h2>
+            <span className="text-[13px] text-muted-foreground">
+              {steps ? `스텝 ${steps.length}개, 태스크 ${steps.reduce((n, s) => n + s.tasks.length, 0)}개` : '목차'}
+            </span>
+          </div>
         </div>
         {draft ? (
           <div className="flex shrink-0 gap-2">
