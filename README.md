@@ -1,0 +1,107 @@
+# Lucademy
+
+나에게 필요한 LMS를 직접 만들 수 있는, 확장 가능한 최소 기반. → [GOAL.md](GOAL.md)
+
+현재 단계: **관리자 화면 디자인 토큰 적용 (코스 목록·상세) + 코스 조회 API**
+
+## 파일
+```
+src/
+├── client/                  # 화면 (Vite + React + Tailwind + shadcn/ui)
+│   ├── main.tsx             #   진입점 (React 마운트)
+│   ├── app/                 #   App · router (주소 → 페이지: / , /courses/:id)
+│   ├── pages/               #   화면 단위 (코스 목록 · 코스 상세 · 404)
+│   ├── components/          #   재사용 UI (layout/ 공통 틀 · course/ 코스 조각 · ui/ shadcn 원본)
+│   ├── lib/                 #   shadcn 도우미 (cn)
+│   ├── api/                 #   서버 호출 (client.ts 공통 request + 리소스별 파일)
+│   ├── hooks/               #   커스텀 훅 (useAsync: 로딩·오류 상태)
+│   ├── constants/           #   표시용 상수 (상태 라벨 등)
+│   ├── utils/               #   순수 함수 (날짜 포맷 등)
+│   └── styles/global.css    #   디자인 토큰 (색·반경·글꼴은 모두 :root 변수)
+├── server/                  # API (Express)
+│   ├── server.ts            #   서버 실행 (listen)
+│   ├── app.ts               #   Express 앱 조립 (/api 아래에 라우터 등록)
+│   ├── routes/              #   URL → 핸들러
+│   │   ├── index.ts         #     라우터 묶음 + /api/health
+│   │   └── courses.ts       #     /api/courses
+│   ├── repositories/        #   코스·스텝·태스크 조회·추가 (시트 값 → 타입 변환)
+│   ├── db/sheets.ts         #   시트 읽기·쓰기 (탭 하나 = 표 하나, 첫 행 = 컬럼 이름)
+│   ├── middlewares/         #   404 · 오류 처리
+│   └── utils/               #   공용 작은 함수 (검증, 정렬)
+└── shared/models/           # 코스·스텝·태스크 타입 (화면·서버 공용)
+```
+
+- `scripts/try-sheets.ts`: 시트 연결 확인용 스크립트 (예시 데이터 추가, `npm run try`)
+- `scripts/setup-google.ts`: 구글 클라우드·시트 자동 설정
+
+## 디자인 규칙
+관리자 화면은 [A안 목차형 시안](https://claude.ai/artifact/TGb99LtEZHmqzR4Ccnj35B)을 따른다.
+
+- **토큰은 변수로만**: 색·반경·글꼴은 `src/client/styles/global.css`의 `:root`에만 적는다. 화면 코드에는 `#2c6a6e` 같은 값을 직접 쓰지 않고 `bg-primary`, `text-muted-foreground`, `rounded-lg`처럼 변수 이름으로 쓴다.
+- **글꼴**: 본문은 Pretendard(`--font-family`, npm 패키지로 직접 제공), 코드는 D2Coding(`--font-family-mono`, `@fontsource/d2coding` 400 굵기). Tailwind에서는 `font-sans`, `font-mono`.
+- **변수 이름은 shadcn 규칙**: `--background`, `--foreground`, `--primary`, `--muted`, `--accent`, `--border`, `--radius`, `--sidebar` 등.
+- **모든 화면은 같은 틀**: `Layout`(왼쪽 메뉴 + 본문) 안에 `PageHeader`(제목·한 줄 설명·주요 버튼)로 시작하고, 표·목차·정보는 `Panel` 상자 안에 둔다.
+- **상태 표시**: 공개는 채운 배지, 초안은 점선 배지 (`StatusBadge`).
+- **shadcn 컴포넌트 추가**: `npx shadcn@latest add <이름>` → `components/ui/`에 생긴다. 이 폴더 파일은 직접 고치지 않고, 바꿀 모양은 `className`으로 넘긴다.
+
+## 구글 시트 연결
+
+### 자동 설정 (추천)
+```bash
+npm install
+npm run setup:google
+```
+스크립트가 순서대로 안내한다. 사용자가 할 일은 **구글 로그인**과 **시트 공유** 두 가지뿐이다.
+
+1. gcloud 설치 확인 → 없으면 Mac/Windows 설치 방법을 보여주고 종료
+2. 브라우저에서 구글 로그인
+3. 클라우드 프로젝트 생성 → Sheets API 켜기 → 서비스 계정·키 발급 → `.env` 저장
+4. 스프레드시트 주소 입력 → 서비스 계정 이메일을 **편집자**로 공유 → 연결 확인
+
+- 개인 Gmail 계정을 권장한다. 회사·학교 계정은 보안 정책으로 키 발급이 막혀 있을 수 있다.
+- 구글 클라우드를 처음 쓰는 계정은 https://console.cloud.google.com 에 한 번 접속해 약관에 동의해야 한다.
+- 결제 정보는 필요 없다.
+
+#### gcloud 설치
+| 환경 | 명령 |
+|---|---|
+| Mac (Homebrew 있음) | `brew install --cask gcloud-cli` |
+| Mac (Homebrew 없음) | `curl https://sdk.cloud.google.com \| bash` (질문은 모두 엔터) |
+| Windows | `winget install --id Google.CloudSDK` 또는 [설치 파일](https://dl.google.com/dl/cloudsdk/channels/rapid/GoogleCloudSDKInstaller.exe) |
+
+설치 후에는 터미널을 새로 연다.
+
+### 수동 설정
+1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고 **Google Sheets API**를 사용 설정한다.
+2. **IAM 및 관리자 > 서비스 계정**에서 서비스 계정을 만들고, **키 > 키 추가 > JSON**으로 키 파일을 받는다.
+3. 스프레드시트를 서비스 계정 이메일에 **편집자**로 공유한다.
+4. `.env.example`을 `.env`로 복사하고 값 3개를 채운다.
+
+### 연결 확인
+```bash
+npm run try
+```
+시트에 `courses`, `steps`, `tasks` 탭이 생기고 예시 데이터가 한 줄씩 들어가면 성공.
+이미 있는 탭과 데이터는 그대로 두고, 없는 탭과 컬럼만 추가한다. 시트의 컬럼 순서는 바꿔도 된다.
+
+## 실행
+```bash
+npm run dev
+```
+화면과 API가 함께 뜬다.
+- 화면: http://localhost:5173 (코스 목록 → 클릭하면 `/courses/:id` 상세)
+- API: http://localhost:8787/api (포트 변경: `API_PORT=8788 npm run dev`)
+
+화면에서 `/api/...`로 보낸 요청은 Vite가 API 서버로 넘겨준다.
+
+## API
+| 메서드 | 주소 | 설명 |
+|---|---|---|
+| GET | `/api/health` | 서버 상태 확인 |
+| GET | `/api/courses` | 코스 목록 |
+| GET | `/api/courses/:id` | 코스 하나 |
+
+예시:
+```bash
+curl localhost:8787/api/courses
+```

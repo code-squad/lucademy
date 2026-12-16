@@ -14,5 +14,6 @@
     "allowImportingTsExtensions": true,
     "paths": {"@/*": ["./src/client/*"]}
   },
-  "include": ["src/client", "src/shared"]
+  "include": ["src/client", "src/shared"],
+  "exclude": ["src/client/components/ui"]
 }
