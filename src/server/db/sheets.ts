@@ -92,3 +92,53 @@ export async function appendRow(table: TableName, row: Record<string, string | n
     requestBody: { values: [header.map((col) => row[col] ?? '')] },
   })
 }
+
+/**
+ * id가 같은 행을 찾아 values에 있는 컬럼만 바꾼다. 나머지 칸은 그대로 둔다.
+ * 찾으면 true, 없으면 false.
+ */
+export async function updateRow(table: TableName, id: string, values: Record<string, string | number>) {
+  const { data } = await sheets.spreadsheets.values.get({ spreadsheetId, range: table })
+  const [header = [], ...rows] = data.values ?? []
+  const names = header.map((v) => String(v).trim())
+  const idIndex = names.indexOf('id')
+  const index = rows.findIndex((cells) => String(cells[idIndex] ?? '') === id)
+  if (idIndex === -1 || index === -1) return false
+
+  const cells = rows[index]
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `${table}!A${index + 2}`, // 1행은 헤더, 시트 행 번호는 1부터
+    valueInputOption: 'RAW',
+    requestBody: { values: [names.map((col, i) => (col in values ? values[col] : (cells[i] ?? '')))] },
+  })
+  return true
+}
+
+/** 열 번호(0부터)를 시트의 열 이름으로 바꾼다: 0 → A, 26 → AA */
+const columnName = (index: number): string =>
+  (index >= 26 ? columnName(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26))
+
+/**
+ * 여러 표의 order 칸만 한 번에 바꾼다. orders는 표마다 { id: 순서 }.
+ * 한 요청으로 보내므로 일부만 저장되는 일이 없다.
+ */
+export async function updateOrders(orders: Partial<Record<TableName, Map<string, number>>>) {
+  const data: { range: string; values: number[][] }[] = []
+  for (const [table, orderById] of Object.entries(orders)) {
+    const res = await sheets.spreadsheets.values.get({ spreadsheetId, range: table })
+    const [header = [], ...rows] = res.data.values ?? []
+    const names = header.map((v) => String(v).trim())
+    const idIndex = names.indexOf('id')
+    const column = columnName(names.indexOf('order'))
+    rows.forEach((cells, i) => {
+      const order = orderById.get(String(cells[idIndex] ?? ''))
+      if (order !== undefined) data.push({ range: `${table}!${column}${i + 2}`, values: [[order]] })
+    })
+  }
+  if (data.length === 0) return
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId,
+    requestBody: { valueInputOption: 'RAW', data },
+  })
+}

@@ -1,7 +1,7 @@
 // 태스크를 시트에서 읽고 쓴다.
 import { randomUUID } from 'node:crypto'
-import { appendRow, readRows, type Row } from '../db/sheets.ts'
-import type { Task } from '../../shared/models/index.ts'
+import { appendRow, readRows, updateRow, type Row } from '../db/sheets.ts'
+import type { Task, TaskUpdate } from '../../shared/models/index.ts'
 import { byOrder } from '../utils/index.ts'
 
 const toTask = (r: Row): Task => ({
@@ -33,4 +33,10 @@ export async function createTask(input: { stepId: string; title: string; content
   }
   await appendRow('tasks', { ...task })
   return task
+}
+
+/** 태스크를 바꾸고 바뀐 태스크를 돌려준다. 없는 태스크면 null. */
+export async function updateTask(id: string, update: TaskUpdate): Promise<Task | null> {
+  const found = await updateRow('tasks', id, { ...update })
+  return found ? ((await readRows('tasks')).map(toTask).find((t) => t.id === id) ?? null) : null
 }
