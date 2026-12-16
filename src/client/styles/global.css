@@ -56,42 +56,44 @@
   --font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   --font-family-mono: 'D2Coding', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;  /* 코드 */
 
-  /* 바탕과 글자 */
-  --background: #f5f7f8;
-  --foreground: #1d2a31;
-  --card: #ffffff;
-  --card-foreground: #1d2a31;
-  --popover: #ffffff;
-  --popover-foreground: #1d2a31;
+  /* 색상: cambrilearn.com 팔레트 참고 (남색 + 하늘색) */
 
-  /* 주요 색 (차분한 청록) */
-  --primary: #2c6a6e;
+  /* 바탕과 글자 */
+  --background: #f7f8fc;
+  --foreground: #1a1a2e;
+  --card: #ffffff;
+  --card-foreground: #1a1a2e;
+  --popover: #ffffff;
+  --popover-foreground: #1a1a2e;
+
+  /* 주요 색 (남색) */
+  --primary: #000056;           /* 주요 버튼, 공개 배지, 로고, 선택 표시선 */
   --primary-foreground: #ffffff;
-  --secondary: #edf1f3;
-  --secondary-foreground: #1d2a31;
-  --muted: #edf1f3;
-  --muted-foreground: #56656d;
-  --accent: #e2efee;            /* 선택한 행, 목차 번호 배경 */
-  --accent-foreground: #1f4f52;
-  --destructive: #b42318;
+  --secondary: #eff0f6;
+  --secondary-foreground: #1a1a2e;
+  --muted: #eff0f6;             /* 표 머리 등 옅은 회색 바탕 */
+  --muted-foreground: #5a5a7a;
+  --accent: #e0f6ff;            /* 선택한 행, 목차 번호 배경 (옅은 하늘색) */
+  --accent-foreground: #005da1;
+  --destructive: #c42a4e;
 
   /* 선과 입력 */
-  --border: #dae2e5;
-  --input: #dae2e5;
-  --ring: #2c6a6e;
+  --border: #dce0e9;
+  --input: #dce0e9;
+  --ring: #0077cc;              /* 키보드 포커스 (진한 하늘색) */
 
   /* 모서리 */
   --radius: 0.625rem;           /* 10px */
 
   /* 사이드바 */
-  --sidebar: #ebf0f2;
-  --sidebar-foreground: #1d2a31;
-  --sidebar-primary: #2c6a6e;
+  --sidebar: #eef1f8;
+  --sidebar-foreground: #1a1a2e;
+  --sidebar-primary: #000056;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ffffff;    /* 현재 메뉴 */
-  --sidebar-accent-foreground: #1d2a31;
-  --sidebar-border: #dae2e5;
-  --sidebar-ring: #2c6a6e;
+  --sidebar-accent-foreground: #1a1a2e;
+  --sidebar-border: #dce0e9;
+  --sidebar-ring: #0077cc;
 }
 
 @layer base {

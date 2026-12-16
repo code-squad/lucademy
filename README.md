@@ -2,7 +2,7 @@
 
 나에게 필요한 LMS를 직접 만들 수 있는, 확장 가능한 최소 기반. → [GOAL.md](GOAL.md)
 
-현재 단계: **관리자 화면 디자인 토큰 적용 (코스 목록·상세) + 코스 조회 API**
+현재 단계: **콘텐츠 화면 (코스 표 + 선택한 코스의 목차) + 조회 API**
 
 ## 파일
 ```
@@ -37,7 +37,7 @@ src/
 ## 디자인 규칙
 관리자 화면은 [A안 목차형 시안](https://claude.ai/artifact/TGb99LtEZHmqzR4Ccnj35B)을 따른다.
 
-- **토큰은 변수로만**: 색·반경·글꼴은 `src/client/styles/global.css`의 `:root`에만 적는다. 화면 코드에는 `#2c6a6e` 같은 값을 직접 쓰지 않고 `bg-primary`, `text-muted-foreground`, `rounded-lg`처럼 변수 이름으로 쓴다.
+- **토큰은 변수로만**: 색·반경·글꼴은 `src/client/styles/global.css`의 `:root`에만 적는다. 화면 코드에는 `#000056` 같은 값을 직접 쓰지 않고 `bg-primary`, `text-muted-foreground`, `rounded-lg`처럼 변수 이름으로 쓴다.
 - **글꼴**: 본문은 Pretendard(`--font-family`, npm 패키지로 직접 제공), 코드는 D2Coding(`--font-family-mono`, `@fontsource/d2coding` 400 굵기). Tailwind에서는 `font-sans`, `font-mono`.
 - **변수 이름은 shadcn 규칙**: `--background`, `--foreground`, `--primary`, `--muted`, `--accent`, `--border`, `--radius`, `--sidebar` 등.
 - **모든 화면은 같은 틀**: `Layout`(왼쪽 메뉴 + 본문) 안에 `PageHeader`(제목·한 줄 설명·주요 버튼)로 시작하고, 표·목차·정보는 `Panel` 상자 안에 둔다.
@@ -89,7 +89,7 @@ npm run try
 npm run dev
 ```
 화면과 API가 함께 뜬다.
-- 화면: http://localhost:5173 (코스 목록 → 클릭하면 `/courses/:id` 상세)
+- 화면: http://localhost:5173 (코스를 누르면 오른쪽에 목차, 선택은 `?course=`에 저장 · `코스 정보` → `/courses/:id`)
 - API: http://localhost:8787/api (포트 변경: `API_PORT=8788 npm run dev`)
 
 화면에서 `/api/...`로 보낸 요청은 Vite가 API 서버로 넘겨준다.
@@ -100,6 +100,7 @@ npm run dev
 | GET | `/api/health` | 서버 상태 확인 |
 | GET | `/api/courses` | 코스 목록 |
 | GET | `/api/courses/:id` | 코스 하나 |
+| GET | `/api/courses/:id/steps` | 코스 목차 (스텝 목록 + 각 스텝의 `tasks`) |
 
 예시:
 ```bash

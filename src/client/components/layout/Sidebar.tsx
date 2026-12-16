@@ -6,7 +6,6 @@ export function Sidebar() {
   return (
     <aside className="flex flex-col gap-8 border-b border-sidebar-border bg-sidebar px-4 py-6 text-sidebar-foreground md:w-58 md:shrink-0 md:border-r md:border-b-0">
       <a href="/" className="flex items-center gap-2.5 px-2 no-underline">
-        <LogoMark />
         <span className="flex flex-col leading-tight">
           <span className="text-base font-bold">Lucademy</span>
           <span className="text-xs text-muted-foreground">관리자</span>
@@ -54,14 +53,5 @@ function NavItem({ href, icon, active, children }: {
       {icon}
       {children}
     </a>
-  )
-}
-
-function LogoMark() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0">
-      <rect x="1" y="1" width="26" height="26" rx="8" className="fill-primary" />
-      <path d="M9 9v10h10" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary-foreground" />
-    </svg>
   )
 }
