@@ -3,8 +3,9 @@
 // 쿠키 값 = "만료시각.서명". 서명은 서버만 아는 키로 만든 HMAC이라 브라우저에서 고치면 맞지 않는다.
 // 서버 메모리에 아무것도 두지 않으므로 서버를 다시 켜거나 서버리스에 올려도 그대로 동작한다.
 // 서명 키는 .env의 비밀 값들로 만든다. 그래서 관리자 아이디·비밀번호를 바꾸면 기존 로그인은 모두 풀린다.
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import type { Request, Response } from 'express'
+import { readCookie, sameText, sessionCookieOptions } from './cookies.ts'
 
 export const ADMIN_COOKIE = 'lucademy_admin'
 const SESSION_DAYS = 7
@@ -16,10 +17,6 @@ export function adminCredentials(): AdminCredentials | null {
   const { ADMIN_ID, ADMIN_PASSWORD } = process.env
   return ADMIN_ID && ADMIN_PASSWORD ? { id: ADMIN_ID, password: ADMIN_PASSWORD } : null
 }
-
-/** 길이와 상관없이 일정한 시간에 비교한다(글자를 하나씩 맞혀 보는 공격을 막는다) */
-const sameText = (a: string, b: string) =>
-  timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
 
 /** 입력한 아이디·비밀번호가 .env의 관리자 계정과 같은지 */
 export function isAdminLogin(id: string, password: string): boolean {
@@ -44,25 +41,11 @@ export function setAdminCookie(req: Request, res: Response) {
   if (!admin) return
   const expires = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
   const value = `${expires}.${sign(String(expires), admin)}`
-  res.cookie(ADMIN_COOKIE, value, {
-    httpOnly: true, // 화면의 자바스크립트로는 읽을 수 없다
-    sameSite: 'lax', // 다른 사이트에서 보낸 요청에는 붙지 않는다
-    secure: req.secure, // https로 접속했을 때는 https에서만 보낸다
-    path: '/',
-    expires: new Date(expires),
-  })
+  res.cookie(ADMIN_COOKIE, value, sessionCookieOptions(req, expires))
 }
 
 export function clearAdminCookie(res: Response) {
   res.clearCookie(ADMIN_COOKIE, { path: '/' })
-}
-
-/** 요청의 쿠키에서 이름이 name인 값 */
-function readCookie(req: Request, name: string): string | undefined {
-  for (const part of (req.headers.cookie ?? '').split(';')) {
-    const [key, ...rest] = part.trim().split('=')
-    if (key === name) return decodeURIComponent(rest.join('='))
-  }
 }
 
 /** 로그인한 관리자 요청인지: 서명이 맞고 만료되지 않았으면 true */

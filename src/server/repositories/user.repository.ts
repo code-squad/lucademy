@@ -16,6 +16,12 @@ export async function listUsers(): Promise<User[]> {
   return (await readRows('users')).map(toUser)
 }
 
+/** id로 계정 찾기 (수강생 로그인 쿠키 확인용). passwordHash는 로그인이 아직 유효한지 확인하는 데만 쓴다. */
+export async function findUserById(id: string): Promise<(User & { passwordHash: string }) | null> {
+  const row = (await readRows('users')).find((r) => r.id === id)
+  return row ? { ...toUser(row), passwordHash: row.passwordHash } : null
+}
+
 /** 아이디로 계정 찾기. 대소문자는 구분하지 않는다. passwordHash는 로그인 확인에만 쓴다. */
 export async function findUserByLoginId(loginId: string): Promise<(User & { passwordHash: string }) | null> {
   const row = (await readRows('users')).find((r) => r.loginId.toLowerCase() === loginId.toLowerCase())

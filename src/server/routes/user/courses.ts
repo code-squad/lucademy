@@ -2,8 +2,8 @@
 import { Router } from 'express'
 import { listPublishedCourses } from '../../repositories/index.ts'
 
-export const publicCoursesRouter = Router()
+export const userCoursesRouter = Router()
 
-publicCoursesRouter.get('/', async (_req, res) => {
+userCoursesRouter.get('/', async (_req, res) => {
   res.json(await listPublishedCourses())
 })
