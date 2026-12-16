@@ -1,7 +1,8 @@
 import { tasksApi } from '@/api/index.ts'
 import { ContentFormView } from '@/components/index.ts'
+import { taskPath } from '@/utils/index.ts'
 
-// /courses/:courseId/steps/:stepId/tasks/new — 스텝의 태스크 맨 끝에 추가한다
+// /courses/:courseId/steps/:stepId/tasks/new — 스텝의 태스크 맨 끝에 추가하고, 추가한 태스크를 연 콘텐츠 화면으로 간다
 export function TaskNewPage({ courseId, stepId }: { courseId: string; stepId: string }) {
   return (
     <ContentFormView
@@ -20,6 +21,7 @@ export function TaskNewPage({ courseId, stepId }: { courseId: string; stepId: st
         }
       }}
       onSave={({ title, content }) => tasksApi.create(stepId, { title, content })}
+      savedHref={(task) => taskPath(courseId, task.id)}
     />
   )
 }
