@@ -7,6 +7,8 @@ export const TABLES = {
   courses: ['id', 'title', 'description', 'status', 'order', 'createdAt'],
   steps: ['id', 'courseId', 'title', 'order'],
   tasks: ['id', 'stepId', 'title', 'content', 'order'],
+  // 관리자가 만들어 주는 수강생 계정. 비밀번호는 그대로 두지 않고 해시만 저장한다.
+  users: ['id', 'loginId', 'name', 'passwordHash', 'createdAt'],
 } as const
 
 export type TableName = keyof typeof TABLES

@@ -1,5 +1,5 @@
 // 시트 연결 확인용 스크립트: npm run try
-// 1) 탭(courses/steps/tasks)과 헤더를 만들고
+// 1) 탭(courses/steps/tasks/users)과 헤더를 만들고
 // 2) 예시 코스 > 스텝 > 태스크를 하나씩 추가한 뒤
 // 3) 시트에서 다시 읽어 출력한다.
 import { setupSheets } from '../src/server/db/sheets.ts'

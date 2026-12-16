@@ -4,18 +4,32 @@
 // 1. gcloud 설치 확인 (없으면 설치 방법 안내)
 // 2. 구글 로그인 (브라우저에서 직접 로그인)
 // 3. 클라우드 프로젝트 생성 → Sheets API 켜기 → 서비스 계정 생성 → 키 발급
-// 4. .env에 값 저장 → 시트 공유 안내 → 연결 확인
+// 4. .env에 값 저장 → 시트 공유 안내 → 연결 확인 (시트에 courses / steps / tasks / users 탭을 만든다)
+// 5. 관리자 아이디·비밀번호를 물어 .env에 저장 (ADMIN_ID, ADMIN_PASSWORD)
+//
+// 구글 설정이 이미 있으면 그 단계는 건너뛰고, 시트 탭만 맞춘 뒤 관리자 계정 단계로 간다.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
+import { Writable } from 'node:stream'
 
 const isWindows = process.platform === 'win32'
 const ENV_FILE = '.env'
 const SERVICE_ACCOUNT_NAME = 'lucademy-sheets'
 
-const rl = createInterface({ input: process.stdin, output: process.stdout })
+// 입력한 글자를 화면에 다시 찍는 일(에코)은 readline이 output으로 한다.
+// output을 직접 만든 스트림으로 주고, 비밀번호를 받는 동안(muted)에는 에코를 버린다. 질문 글은 process.stdout에 바로 쓴다.
+let muted = false
+const screen = new Writable({
+  write(chunk, _encoding, done) {
+    if (!muted) process.stdout.write(chunk)
+    else if (String(chunk).includes('\n')) process.stdout.write('\n') // 엔터만 줄바꿈으로 보여준다
+    done()
+  },
+})
+const rl = createInterface({ input: process.stdin, output: screen, terminal: process.stdin.isTTY ?? false })
 const lines = rl[Symbol.asyncIterator]()
 /** 질문하고 한 줄 입력받기. 입력이 끝나면(EOF) 중단한다. */
 async function ask(q: string): Promise<string> {
@@ -25,8 +39,19 @@ async function ask(q: string): Promise<string> {
   return String(value).trim()
 }
 
+/** 비밀번호처럼 화면에 보이면 안 되는 입력: 입력하는 동안 글자를 화면에 찍지 않는다. 앞뒤 공백도 그대로 받는다. */
+async function askSecret(q: string): Promise<string> {
+  process.stdout.write(q)
+  muted = true
+  const { value, done } = await lines.next()
+  muted = false
+  if (done) fail('입력이 끝나서 중단합니다.')
+  return String(value)
+}
+
+const TOTAL_STEPS = 6
 function step(n: number, title: string) {
-  console.log(`\n[${n}/5] ${title}`)
+  console.log(`\n[${n}/${TOTAL_STEPS}] ${title}`)
 }
 
 function fail(message: string): never {
@@ -166,6 +191,7 @@ function createKey(projectId: string, email: string): string {
 }
 
 // ───────────────────────── 4. .env 저장
+/** .env 파일을 읽어 { 키: 줄 } 대신 줄 목록 그대로 다룬다. values의 값은 그대로 한 줄에 쓴다(따옴표는 부르는 쪽에서). */
 function saveEnv(values: Record<string, string>) {
   const envLines = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8').split(/\r?\n/) : []
   while (envLines.at(-1) === '') envLines.pop()
@@ -206,7 +232,7 @@ async function connectSheet(email: string) {
   try {
     const { setupSheets } = await import('../src/server/db/sheets.ts')
     await setupSheets()
-    console.log('✔ 연결 성공! 시트에 courses / steps / tasks 탭이 준비되었습니다.')
+    console.log(`✔ 연결 성공! 시트에 ${await tableNames()} 탭이 준비되었습니다.`)
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     if (/permission|403/i.test(msg)) {
@@ -216,6 +242,78 @@ async function connectSheet(email: string) {
   }
 }
 
+/** 시트에 만드는 탭 이름들 (courses / steps / tasks / users) */
+async function tableNames() {
+  const { TABLES } = await import('../src/server/db/sheets.ts')
+  return Object.keys(TABLES).join(' / ')
+}
+
+/** 구글 설정은 이미 있을 때: .env를 읽어 시트에 새로 생긴 탭·컬럼만 추가한다(기존 데이터는 그대로). */
+async function syncSheets() {
+  step(5, '스프레드시트 탭 맞추기')
+  process.loadEnvFile(ENV_FILE)
+  try {
+    const { setupSheets } = await import('../src/server/db/sheets.ts')
+    await setupSheets()
+    console.log(`✔ 시트에 ${await tableNames()} 탭이 준비되었습니다. (기존 데이터는 그대로)`)
+  } catch (e) {
+    fail(`시트 확인 실패: ${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+// ───────────────────────── 6. 관리자 계정
+const ADMIN_ID_PATTERN = /^[a-zA-Z0-9._-]{3,32}$/
+const MIN_PASSWORD_LENGTH = 8
+
+/**
+ * .env에 넣을 값을 따옴표로 감싼다. 작은따옴표·백틱 안의 값은 Node가 글자 그대로 읽는다
+ * (큰따옴표는 \" 나 \n을 바꿔 읽어서 쓰지 않는다). 값에 작은따옴표가 있으면 백틱으로 감싼다.
+ */
+function quoteEnv(value: string): string {
+  return value.includes("'") ? `\`${value}\`` : `'${value}'`
+}
+
+function passwordProblem(password: string): string | null {
+  if (password.length < MIN_PASSWORD_LENGTH) return `${MIN_PASSWORD_LENGTH}자 이상으로 정해 주세요.`
+  if (password.trim() !== password) return '앞뒤에 공백을 넣을 수 없어요.'
+  if (password.includes("'") && password.includes('`')) return "작은따옴표(')와 백틱(`)을 함께 쓸 수 없어요."
+  return null
+}
+
+async function setupAdmin() {
+  step(6, '관리자 계정')
+  const env = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : ''
+  if (/^ADMIN_ID=.+/m.test(env) && /^ADMIN_PASSWORD=.+/m.test(env)) {
+    const again = await ask('.env에 이미 관리자 계정이 있습니다. 새로 정할까요? (y/N) > ')
+    if (again.toLowerCase() !== 'y') {
+      console.log('✔ 기존 관리자 계정을 그대로 씁니다.')
+      return
+    }
+  }
+
+  console.log('관리자 화면(/a)에 로그인할 때 쓸 아이디와 비밀번호를 정합니다.')
+  let adminId = ''
+  while (!ADMIN_ID_PATTERN.test(adminId)) {
+    adminId = await ask('관리자 아이디 (영문·숫자·. _ - 로 3~32자) > ')
+    if (!ADMIN_ID_PATTERN.test(adminId)) console.log('  영문, 숫자, 점(.), 밑줄(_), 하이픈(-)으로 3~32자를 입력해 주세요.')
+  }
+
+  let password = ''
+  for (;;) {
+    password = await askSecret(`관리자 비밀번호 (${MIN_PASSWORD_LENGTH}자 이상, 입력해도 화면에 보이지 않아요) > `)
+    const problem = passwordProblem(password)
+    if (problem) {
+      console.log(`  ${problem}`)
+      continue
+    }
+    if ((await askSecret('비밀번호 확인 (한 번 더 입력) > ')) === password) break
+    console.log('  두 비밀번호가 달라요. 처음부터 다시 입력해 주세요.')
+  }
+
+  saveEnv({ ADMIN_ID: quoteEnv(adminId), ADMIN_PASSWORD: quoteEnv(password) })
+  console.log(`✔ .env에 관리자 계정 저장 (아이디: ${adminId})`)
+}
+
 // ───────────────────────── 실행
 async function main() {
   console.log('Lucademy 구글 시트 설정을 시작합니다.')
@@ -223,6 +321,9 @@ async function main() {
   if (existsSync(ENV_FILE) && /^GOOGLE_PRIVATE_KEY=.+/m.test(readFileSync(ENV_FILE, 'utf8'))) {
     const again = await ask('.env에 이미 구글 설정이 있습니다. 새로 설정할까요? (y/N) > ')
     if (again.toLowerCase() !== 'y') {
+      // 구글 설정은 그대로 두고, 새로 생긴 시트 탭과 관리자 계정만 준비한다
+      await syncSheets()
+      await setupAdmin()
       rl.close()
       return
     }
@@ -245,6 +346,7 @@ async function main() {
   console.log('✔ .env에 저장 (이 파일은 git에 올라가지 않습니다)')
 
   await connectSheet(email)
+  await setupAdmin()
   rl.close()
 }
 
