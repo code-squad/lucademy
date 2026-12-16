@@ -1,8 +1,21 @@
 {
   "files": [],
   "references": [
-    { "path": "./tsconfig.server.json" },
-    { "path": "./tsconfig.client.json" },
-    { "path": "./tsconfig.node.json" }
-  ]
+    {
+      "path": "./tsconfig.server.json"
+    },
+    {
+      "path": "./tsconfig.client.json"
+    },
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ],
+  "compilerOptions": {
+    "paths": {
+      "@/*": [
+        "./src/client/*"
+      ]
+    }
+  }
 }
