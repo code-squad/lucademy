@@ -20,19 +20,22 @@ function writeParams(course: string | undefined, task: string | undefined) {
   window.history.replaceState(null, '', `?${params}`)
 }
 
-/** 목차에서 태스크와 그 번호(1.2)를 찾는다 */
+/** 목차에서 태스크를 찾는다 */
 function findTask(steps: StepWithTasks[] | null, taskId: string | undefined) {
   if (!steps || !taskId) return undefined
-  for (const [i, step] of steps.entries()) {
+  for (const step of steps) {
     const j = step.tasks.findIndex((t) => t.id === taskId)
-    if (j !== -1) return { task: step.tasks[j], number: `${i + 1}.${j + 1}` }
+    if (j !== -1) return { task: step.tasks[j] }
   }
 }
 
 // 넓은 화면(xl)의 세 칸: [코스 표] [목차] [태스크 내용]. 한 번에 두 칸만 보인다.
 // 태스크를 고르면 줄 전체가 한 칸만큼 왼쪽으로 밀려 목차가 왼쪽, 내용이 오른쪽에 온다. 닫으면 되돌아온다.
 // 좁은 화면에서는 칸을 위아래로 쌓고, 태스크를 고르면 내용 칸만 보인다.
-const column = 'xl:w-[calc((100%_-_1.5rem)/2)] xl:shrink-0'
+// 넓은 화면(xl)에서 칸 너비: 보이는 두 칸 = 넓은 칸 65% + 목차 칸 35% (+ 사이 1.5rem).
+// 코스 목록과 태스크 내용은 넓은 칸, 목차는 좁은 칸. 태스크를 열면 넓은 칸 하나 + 사이만큼 왼쪽으로 민다.
+const column = 'xl:w-[calc((100%_-_1.5rem)*0.65)] xl:shrink-0'
+const outlineColumn = 'xl:w-[calc((100%_-_1.5rem)*0.35)] xl:shrink-0'
 const collapsed = 'xl:invisible xl:h-0 xl:border-0' // 화면 밖에 있는 칸
 
 export function CourseListPage() {
@@ -42,14 +45,16 @@ export function CourseListPage() {
 
   // 아무 코스도 고르지 않았거나 없는 코스면 첫 번째 코스를 보여준다.
   const selected = courses?.find((c) => c.id === selectedId) ?? courses?.[0]
+  // 코스를 아직 모르면 목차는 '불러오는 중'으로 둔다(빈 목차로 끝내면 태스크를 못 찾았다고 잘못 판단한다)
   const outline = useAsync(
-    () => (selected ? coursesApi.steps(selected.id) : Promise.resolve([])),
+    () => (selected ? coursesApi.steps(selected.id) : new Promise<StepWithTasks[]>(() => {})),
     [selected?.id],
   )
 
   const found = findTask(outline.data, taskId)
-  // 주소에 task가 있으면 목차를 불러오는 동안에도 열어 둔다. 다 불러왔는데 없는 태스크면 닫는다.
-  const open = taskId !== undefined && (outline.loading || found !== undefined)
+  // 주소에 task가 있으면 코스·목차를 불러오는 동안에도 처음부터 연 채로 둔다(코스 목록이 잠깐 보였다가 밀리지 않게).
+  // 다 불러왔는데 코스나 태스크가 없으면 그때 닫는다.
+  const open = taskId !== undefined && (loading || (selected !== undefined && (outline.loading || found !== undefined)))
 
   // settled: 마지막으로 밀기가 끝난 상태. open과 다르면 지금 밀리는 중이다.
   // 밀기가 끝나면 화면 밖 칸의 높이를 접어서, 숨은 칸 때문에 페이지 아래가 길어지지 않게 한다.
@@ -123,7 +128,7 @@ export function CourseListPage() {
           onTransitionEnd={(e) => { if (e.target === e.currentTarget) setSettled(open) }}
           className={cn(
             'flex flex-col gap-6 xl:flex-row xl:items-start xl:transition-transform xl:duration-300 xl:ease-out motion-reduce:transition-none',
-            open && 'xl:-translate-x-[calc(50%_+_0.75rem)]',
+            open && 'xl:-translate-x-[calc((100%_-_1.5rem)*0.65_+_1.5rem)]',
           )}
         >
           <Panel aria-label="코스 목록" inert={open} className={cn(column, open && 'max-xl:hidden', open && !moving && collapsed)}>
@@ -137,7 +142,7 @@ export function CourseListPage() {
             )}
           </Panel>
 
-          <Panel aria-label="선택한 코스" className={cn(column, open && 'max-xl:hidden')}>
+          <Panel aria-label="선택한 코스" className={cn(outlineColumn, open && 'max-xl:hidden')}>
             {loading && <CourseOutlineSkeleton />}
             {selected && (
               <CourseOutline
@@ -146,6 +151,7 @@ export function CourseListPage() {
                 outline={outline}
                 selectedTaskId={open ? taskId : undefined}
                 onSelectTask={selectTask}
+                onBack={open ? closeTask : undefined}
               />
             )}
             {courses && !selected && (
@@ -158,7 +164,6 @@ export function CourseListPage() {
             {selected && shown && (
               <TaskView
                 courseId={selected.id}
-                number={shown.number}
                 task={shown.task}
                 onClose={closeTask}
                 headingRef={headingRef}
