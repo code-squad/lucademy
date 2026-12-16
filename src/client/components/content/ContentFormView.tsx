@@ -60,7 +60,7 @@ export function ContentFormView<T>({
         // 편집기에서 나란히 보기를 켜면(data-split) 반으로 나뉘므로 넓은 화면에서 더 넓힌다.
         <Panel
           aria-label={heading}
-          className={cn('p-6', target.content === undefined ? 'max-w-2xl' : 'max-w-4xl lg:has-[[data-split]]:max-w-7xl')}
+          className={cn('p-6', target.content === undefined ? 'max-w-2xl' : 'max-w-4xl lg:has-data-split:max-w-7xl')}
         >
           <ContentForm
             title={target.title}
