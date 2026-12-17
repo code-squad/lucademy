@@ -1,0 +1,66 @@
+# main에 push하면 @code-squad/create-lucademy를 npm에 배포한다.
+# packages/create-lucademy/package.json의 version이 npm에 아직 없을 때만 올린다.
+# (같은 버전은 다시 올릴 수 없으므로, 코드만 바뀐 push는 검사만 하고 건너뛴다)
+#
+# 인증: npm의 Trusted Publishing(OIDC). GitHub에 npm 토큰을 저장하지 않는다.
+# npmjs.com의 패키지 Settings → Trusted Publisher에 이 저장소와 파일 이름(publish.yml)을 등록해야 한다.
+name: npm 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm이 이 저장소에서 보낸 배포인지 확인하는 데 쓴다
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: 이미 올라간 버전인지 확인
+        id: version
+        working-directory: packages/create-lucademy
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=배포 건너뜀::$name@$version은 이미 npm에 있습니다. 새로 올리려면 packages/create-lucademy/package.json의 version을 올려서 push하세요."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=배포 예정::$name@$version을 npm에 올립니다."
+          fi
+
+      # 깨진 코드가 템플릿으로 나가지 않게, 올리기 전에 타입 검사와 빌드를 한다
+      - name: 설치
+        if: steps.version.outputs.publish == 'true'
+        run: npm ci
+
+      - name: 타입 검사 · 빌드
+        if: steps.version.outputs.publish == 'true'
+        run: npm run build
+
+      # Trusted Publishing은 npm 11.5.1 이상이 필요하다
+      - name: npm 최신화
+        if: steps.version.outputs.publish == 'true'
+        run: npm install -g npm@latest
+
+      # prepack이 저장소 파일을 template/으로 복사한 뒤 올린다
+      - name: 배포
+        if: steps.version.outputs.publish == 'true'
+        working-directory: packages/create-lucademy
+        run: npm publish
