@@ -56,7 +56,7 @@ src/
 │   │   ├── pages/
 │   │   │   ├── HomePage            # / (공개 코스 목록)
 │   │   │   ├── LoginPage           # /login (수강생 로그인)
-│   │   │   └── courses/            # 로그인한 수강생만
+│   │   │   └── courses/            # 누구나 (태스크만 로그인한 수강생)
 │   │   │       ├── CoursePage      # /courses/:courseId (목차 탭), …/syllabus (강의계획서 탭), …/notices (공지사항 탭)
 │   │   │       ├── NoticePage      # /courses/:courseId/notices/:noticeId (공지 하나)
 │   │   │       └── TaskPage        # /courses/:courseId/tasks/:taskId (태스크 본문 + 이전·다음)
@@ -275,10 +275,10 @@ API도 화면처럼 둘로 나눈다.
 | POST | `/api/session` | **사용자용** 수강생 로그인 (`{ loginId, password }`. 아이디는 대소문자 구분 없음. 틀리면 401) |
 | DELETE | `/api/session` | **사용자용** 수강생 로그아웃 |
 | GET | `/api/courses` | **사용자용** 공개 코스 목록 (`id`, `title`, `description`, `stepCount`, `taskCount`. 관리자가 정한 순서) |
-| GET | `/api/courses/:id` | **사용자용** 코스 하나와 강의계획서·목차 (`{ course, syllabus, steps: [{ id, title, tasks: [{ id, title }] }] }`. `syllabus`는 마크다운, 없으면 `''`. 태스크 본문은 담지 않음. 로그인한 수강생만(아니면 401), 없거나 초안이면 404) |
+| GET | `/api/courses/:id` | **사용자용** 코스 하나와 강의계획서·목차 (`{ course, syllabus, steps: [{ id, title, tasks: [{ id, title }] }] }`. `syllabus`는 마크다운, 없으면 `''`. 태스크 본문은 담지 않음. 누구나, 없거나 초안이면 404) |
 | GET | `/api/courses/:id/tasks/:taskId` | **사용자용** 태스크 하나 (`{ course, step: { number, … }, task: { title, content, number: "1.2" }, prev, next }`. 이전·다음은 스텝을 넘어 이어짐. 로그인한 수강생만, 코스가 비공개이거나 태스크가 그 코스에 없으면 404) |
-| GET | `/api/courses/:id/notices` | **사용자용** 공지 목록 (`[{ id, title, pinned, createdAt, updatedAt }]`, 본문 없음. 고정 먼저, 최근 것부터. 로그인한 수강생만, 코스가 비공개면 404) |
-| GET | `/api/courses/:id/notices/:noticeId` | **사용자용** 공지 하나 (`{ course, notice }`. 로그인한 수강생만, 코스가 비공개이거나 공지가 그 코스의 것이 아니면 404) |
+| GET | `/api/courses/:id/notices` | **사용자용** 공지 목록 (`[{ id, title, pinned, createdAt, updatedAt }]`, 본문 없음. 고정 먼저, 최근 것부터. 누구나, 코스가 비공개면 404) |
+| GET | `/api/courses/:id/notices/:noticeId` | **사용자용** 공지 하나 (`{ course, notice }`. 누구나, 코스가 비공개이거나 공지가 그 코스의 것이 아니면 404) |
 | GET | `/api/admin/session` | 관리자 로그인 상태 (로그인했으면 `{ id }`, 아니면 401) |
 | POST | `/api/admin/session` | 관리자 로그인 (`{ id, password }`가 `.env`의 관리자 계정과 같으면 쿠키를 붙임) |
 | DELETE | `/api/admin/session` | 관리자 로그아웃 |

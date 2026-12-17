@@ -7,5 +7,5 @@ import { UserApp } from './user/UserApp.tsx'
 
 export function App() {
   const { pathname } = window.location
-  return isAdminPath(pathname) ? <AdminApp pathname={pathname} /> : <UserApp pathname={pathname} />
+  return isAdminPath(pathname) ? <AdminApp pathname={pathname} /> : <UserApp />
 }

@@ -1,17 +1,15 @@
-import type { Viewer } from '../../UserApp.tsx'
 import { catalogApi } from '../../api/index.ts'
 import { BackLink, MarkdownView, PageHeader, PinnedBadge, SkeletonText } from '../../components/index.ts'
 import { Skeleton } from '@/common/components/ui/skeleton'
 import { formatDate } from '../../../common/utils/index.ts'
-import { useLearnerAsync } from '../../hooks/index.ts'
+import { useCatalogAsync } from '../../hooks/index.ts'
 import { learnNoticesPath } from '../../utils/index.ts'
 
-// /courses/:courseId/notices/:noticeId — 공지 하나. 로그인한 수강생만 본다.
+// /courses/:courseId/notices/:noticeId — 공지 하나. 누구나 본다.
 // 태스크 화면과 같은 모양: 머리(공지 목록으로 · 올린 날 · 제목)는 페이지 너비, 본문만 읽기 좋은 너비로 가운데에 둔다.
-export function NoticePage({ courseId, noticeId, viewer }: { courseId: string; noticeId: string; viewer: Viewer }) {
-  const detail = useLearnerAsync(viewer, () => catalogApi.notice(courseId, noticeId), [courseId, noticeId])
+export function NoticePage({ courseId, noticeId }: { courseId: string; noticeId: string }) {
+  const detail = useCatalogAsync(() => catalogApi.notice(courseId, noticeId), [courseId, noticeId])
 
-  if (!viewer) return null
   if (detail.notFound) {
     return (
       <PageHeader

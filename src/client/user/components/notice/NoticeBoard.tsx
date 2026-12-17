@@ -1,16 +1,15 @@
 import { ChevronRight } from 'lucide-react'
-import type { Viewer } from '../../UserApp.tsx'
 import { catalogApi } from '../../api/index.ts'
 import { PinnedBadge } from '../../../common/components/index.ts'
 import { Skeleton } from '@/common/components/ui/skeleton'
 import { formatDate } from '../../../common/utils/index.ts'
-import { useLearnerAsync } from '../../hooks/index.ts'
+import { useCatalogAsync } from '../../hooks/index.ts'
 import { learnNoticePath } from '../../utils/index.ts'
 
 // 코스 화면의 공지사항 탭: 게시판 목록. 한 줄 = 공지 하나(고정 배지 · 제목 · 올린 날), 누르면 공지 화면으로 간다.
 // 순서는 서버가 정한다(고정 먼저, 최근 것부터). 목차와 같은 흰 상자에 담는다.
-export function NoticeBoard({ courseId, viewer }: { courseId: string; viewer: Viewer }) {
-  const notices = useLearnerAsync(viewer, () => catalogApi.notices(courseId), [courseId])
+export function NoticeBoard({ courseId }: { courseId: string }) {
+  const notices = useCatalogAsync(() => catalogApi.notices(courseId), [courseId])
 
   if (notices.error && !notices.notFound) {
     return <p className="text-destructive">공지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요. ({notices.error})</p>
