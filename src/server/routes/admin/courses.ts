@@ -1,6 +1,6 @@
 // /api/admin/courses
 import { Router } from 'express'
-import type { CourseUpdate, OutlineOrder } from '../../../shared/models/index.ts'
+import { type CourseUpdate, type OutlineOrder, SYLLABUS_MAX_LENGTH } from '../../../shared/models/index.ts'
 import { createCourse, createStep, getCourse, getOutline, listCourses, reorderOutline, updateCourse } from '../../repositories/index.ts'
 import { isText } from '../../utils/index.ts'
 
@@ -33,9 +33,9 @@ coursesRouter.get('/:id', async (req, res) => {
   res.json(course)
 })
 
-// 코스 정보 수정: title · description · status 중 보낸 것만 바꾼다
+// 코스 정보 수정: title · description · status · syllabus 중 보낸 것만 바꾼다
 coursesRouter.patch('/:id', async (req, res) => {
-  const { title, description, status } = req.body ?? {}
+  const { title, description, status, syllabus } = req.body ?? {}
   const update: CourseUpdate = {}
 
   if (title !== undefined) {
@@ -52,8 +52,16 @@ coursesRouter.patch('/:id', async (req, res) => {
     }
     update.status = status
   }
+  // 강의계획서: 빈 문자열이면 지운다. 끝의 빈 줄만 정리하고 앞의 들여쓰기(마크다운 코드 등)는 그대로 둔다.
+  if (syllabus !== undefined) {
+    if (typeof syllabus !== 'string') return void res.status(400).json({ error: 'syllabus는 문자열입니다.' })
+    if (syllabus.length > SYLLABUS_MAX_LENGTH) {
+      return void res.status(400).json({ error: `강의계획서는 ${SYLLABUS_MAX_LENGTH.toLocaleString()}자까지 쓸 수 있어요.` })
+    }
+    update.syllabus = syllabus.trimEnd()
+  }
   if (Object.keys(update).length === 0) {
-    return void res.status(400).json({ error: '바꿀 값(title, description, status)이 없습니다.' })
+    return void res.status(400).json({ error: '바꿀 값(title, description, status, syllabus)이 없습니다.' })
   }
 
   const course = await updateCourse(req.params.id, update)

@@ -45,7 +45,7 @@ src/
 │   │   ├── pages/           #     화면 단위. 폴더 모양 = 주소 모양
 │   │   │   ├── AdminLoginPage      # /a/login
 │   │   │   ├── CourseListPage      # /a
-│   │   │   ├── courses/            # /a/courses/... (코스·스텝·태스크 추가·수정)
+│   │   │   ├── courses/            # /a/courses/... (코스·강의계획서·스텝·태스크 추가·수정)
 │   │   │   └── users/              # /a/users, /a/users/new
 │   │   ├── components/      #     관리자 전용 컴포넌트 (layout · course · outline · content · task · user)
 │   │   ├── api/             #     서버 호출 → /api/admin/... (401이면 관리자 로그인 화면으로)
@@ -57,7 +57,7 @@ src/
 │   │   │   ├── HomePage            # / (공개 코스 목록)
 │   │   │   ├── LoginPage           # /login (수강생 로그인)
 │   │   │   └── courses/            # 로그인한 수강생만
-│   │   │       ├── CoursePage      # /courses/:courseId (스텝·태스크 목록)
+│   │   │       ├── CoursePage      # /courses/:courseId (목차 탭), …/syllabus (강의계획서 탭)
 │   │   │       └── TaskPage        # /courses/:courseId/tasks/:taskId (태스크 본문 + 이전·다음)
 │   │   ├── components/      #     사용자 전용 컴포넌트 (로그인 상태 · 코스 카드 · 스텝·태스크 목록 · 이전·다음)
 │   │   ├── hooks/           #     useLearnerAsync (로그인 확인 뒤 불러오기, 로그인이 풀리면 로그인 화면으로)
@@ -262,7 +262,7 @@ API도 화면처럼 둘로 나눈다.
 | POST | `/api/session` | **사용자용** 수강생 로그인 (`{ loginId, password }`. 아이디는 대소문자 구분 없음. 틀리면 401) |
 | DELETE | `/api/session` | **사용자용** 수강생 로그아웃 |
 | GET | `/api/courses` | **사용자용** 공개 코스 목록 (`id`, `title`, `description`, `stepCount`, `taskCount`. 관리자가 정한 순서) |
-| GET | `/api/courses/:id` | **사용자용** 코스 하나와 목차 (`{ course, steps: [{ id, title, tasks: [{ id, title }] }] }`. 태스크 본문은 담지 않음. 로그인한 수강생만(아니면 401), 없거나 초안이면 404) |
+| GET | `/api/courses/:id` | **사용자용** 코스 하나와 강의계획서·목차 (`{ course, syllabus, steps: [{ id, title, tasks: [{ id, title }] }] }`. `syllabus`는 마크다운, 없으면 `''`. 태스크 본문은 담지 않음. 로그인한 수강생만(아니면 401), 없거나 초안이면 404) |
 | GET | `/api/courses/:id/tasks/:taskId` | **사용자용** 태스크 하나 (`{ course, step: { number, … }, task: { title, content, number: "1.2" }, prev, next }`. 이전·다음은 스텝을 넘어 이어짐. 로그인한 수강생만, 코스가 비공개이거나 태스크가 그 코스에 없으면 404) |
 | GET | `/api/admin/session` | 관리자 로그인 상태 (로그인했으면 `{ id }`, 아니면 401) |
 | POST | `/api/admin/session` | 관리자 로그인 (`{ id, password }`가 `.env`의 관리자 계정과 같으면 쿠키를 붙임) |
@@ -270,7 +270,7 @@ API도 화면처럼 둘로 나눈다.
 | GET | `/api/admin/courses` | 코스 목록 |
 | POST | `/api/admin/courses` | 코스 만들기 (`title` 필수, `description`·`status` 선택, 초안으로 시작) |
 | GET | `/api/admin/courses/:id` | 코스 하나 |
-| PATCH | `/api/admin/courses/:id` | 코스 정보 수정 (`title`, `description`, `status` 중 보낸 것만 바뀜) |
+| PATCH | `/api/admin/courses/:id` | 코스 정보 수정 (`title`, `description`, `status`, `syllabus` 중 보낸 것만 바뀜. `syllabus`는 강의계획서 마크다운, 45,000자까지, `''`이면 지움) |
 | GET | `/api/admin/courses/:id/steps` | 코스 목차 (스텝 목록 + 각 스텝의 `tasks`) |
 | POST | `/api/admin/courses/:id/steps` | 스텝 추가 (`title`, 목차 맨 끝에 붙음) |
 | PUT | `/api/admin/courses/:id/order` | 목차 순서 변경 (`{ steps: [{ id, taskIds }] }`, 코스의 모든 스텝·태스크를 순서대로) |

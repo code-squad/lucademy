@@ -6,3 +6,4 @@ export type { User, UserCreate } from './user.ts'
 export {
   LOGIN_ID_PATTERN, MAX_NAME_LENGTH, MAX_USERS_PER_REQUEST, MIN_PASSWORD_LENGTH, userCreateProblem,
 } from './user.ts'
+export { SYLLABUS_MAX_LENGTH } from './course.ts'

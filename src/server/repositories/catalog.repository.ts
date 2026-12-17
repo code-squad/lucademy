@@ -27,7 +27,7 @@ export async function listPublishedCourses(): Promise<CourseSummary[]> {
     }))
 }
 
-/** 공개 코스 하나와 그 목차(스텝·태스크 제목). 없거나 초안이면 null. */
+/** 공개 코스 하나와 그 강의계획서·목차(스텝·태스크 제목). 없거나 초안이면 null. */
 export async function getPublishedCourse(id: string): Promise<CourseDetail | null> {
   const course = await getCourse(id)
   if (!course || course.status !== 'published') return null
@@ -40,6 +40,7 @@ export async function getPublishedCourse(id: string): Promise<CourseDetail | nul
       stepCount: outline.length,
       taskCount: outline.reduce((n, s) => n + s.tasks.length, 0),
     },
+    syllabus: course.syllabus,
     steps: outline.map((s) => ({ id: s.id, title: s.title, tasks: s.tasks.map((t) => ({ id: t.id, title: t.title })) })),
   }
 }

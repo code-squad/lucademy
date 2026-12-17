@@ -2,7 +2,8 @@
 // 새 페이지는 여기에 추가한다. user/pages/ 폴더는 주소와 같은 모양으로 둔다.
 //   /                 → pages/HomePage    (공개 코스 목록. 누구나)
 //   /login            → pages/LoginPage   (틀 없이 가운데 상자만)
-//   /courses/:courseId                → pages/courses/CoursePage (스텝·태스크 목록. 로그인한 수강생만)
+//   /courses/:courseId                → pages/courses/CoursePage (목차 탭: 스텝·태스크 목록. 로그인한 수강생만)
+//   /courses/:courseId/syllabus       → pages/courses/CoursePage (강의계획서 탭. 로그인한 수강생만)
 //   /courses/:courseId/tasks/:taskId  → pages/courses/TaskPage   (태스크 본문. 로그인한 수강생만)
 import type { User } from '../../shared/models/index.ts'
 import { useAsync } from '../common/hooks/index.ts'
@@ -30,7 +31,8 @@ export function UserApp({ pathname }: { pathname: string }) {
 function route(pathname: string, viewer: Viewer) {
   if (pathname === homePath()) return <HomePage viewer={viewer} />
   const m = matchLearnPath(pathname)
-  if (m?.page === 'course') return <CoursePage courseId={m.courseId} viewer={viewer} />
+  if (m?.page === 'course') return <CoursePage courseId={m.courseId} tab="outline" viewer={viewer} />
+  if (m?.page === 'syllabus') return <CoursePage courseId={m.courseId} tab="syllabus" viewer={viewer} />
   if (m?.page === 'task') return <TaskPage courseId={m.courseId} taskId={m.taskId} viewer={viewer} />
   return <NotFoundPage homeHref={homePath()} homeLabel="코스 목록" />
 }

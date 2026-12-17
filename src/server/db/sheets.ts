@@ -5,7 +5,8 @@ import { auth, sheets as sheetsApi } from '@googleapis/sheets'
 
 /** 표 이름과 필요한 컬럼. 시트에서는 순서가 달라도 된다. 컬럼을 바꾸면 src/shared/models/도 같이 바꾼다. */
 export const TABLES = {
-  courses: ['id', 'title', 'description', 'status', 'order', 'createdAt'],
+  // syllabus: 강의계획서(마크다운). 코스마다 하나라 별도 표 없이 칸으로 둔다. 구글 시트 한 칸은 5만 자까지.
+  courses: ['id', 'title', 'description', 'status', 'order', 'createdAt', 'syllabus'],
   steps: ['id', 'courseId', 'title', 'order'],
   tasks: ['id', 'stepId', 'title', 'content', 'order'],
   // 관리자가 만들어 주는 수강생 계정. 비밀번호는 그대로 두지 않고 해시만 저장한다.

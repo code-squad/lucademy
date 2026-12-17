@@ -7,10 +7,15 @@ export interface Course {
   status: CourseStatus
   order: number
   createdAt: string
+  /** 강의계획서(마크다운). 없으면 '' */
+  syllabus: string
 }
 
 /** 코스 정보 수정 요청에 담을 수 있는 값. 넣은 것만 바뀐다. */
-export type CourseUpdate = Partial<Pick<Course, 'title' | 'description' | 'status'>>
+export type CourseUpdate = Partial<Pick<Course, 'title' | 'description' | 'status' | 'syllabus'>>
+
+/** 강의계획서 최대 길이. 구글 시트 한 칸에 들어가는 글자 수(50,000)보다 조금 작게 둔다. */
+export const SYLLABUS_MAX_LENGTH = 45_000
 
 /**
  * 사용자 화면의 코스 목록에 보여줄 값. 공개(published) 코스만, 관리용 값(상태·순서)은 뺀다.
@@ -25,11 +30,14 @@ export interface CourseSummary {
 }
 
 /**
- * 수강생이 보는 코스 한 개: 코스 정보 + 목차(스텝과 태스크 제목).
+ * 수강생이 보는 코스 한 개: 코스 정보 + 강의계획서 + 목차(스텝과 태스크 제목).
  * 태스크 본문은 담지 않는다(목차에는 필요 없고, 태스크 화면에서 따로 받는다).
+ * 강의계획서는 코스마다 하나뿐이라 함께 보낸다(목차·강의계획서 탭을 오갈 때 다시 받지 않게).
  */
 export interface CourseDetail {
   course: CourseSummary
+  /** 강의계획서(마크다운). 없으면 '' */
+  syllabus: string
   steps: { id: string; title: string; tasks: { id: string; title: string }[] }[]
 }
 

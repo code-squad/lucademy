@@ -5,6 +5,7 @@
 //   /a                                               → pages/CourseListPage
 //   /a/courses/new                                   → pages/courses/CourseNewPage
 //   /a/courses/:courseId/edit                        → pages/courses/CourseEditPage
+//   /a/courses/:courseId/syllabus                    → pages/courses/SyllabusEditPage
 //   /a/courses/:courseId/steps/new                   → pages/courses/steps/StepNewPage
 //   /a/courses/:courseId/steps/:stepId/edit          → pages/courses/steps/StepEditPage
 //   /a/courses/:courseId/steps/:stepId/tasks/new     → pages/courses/tasks/TaskNewPage
@@ -15,6 +16,7 @@ import { CourseListPage } from './pages/CourseListPage.tsx'
 import { NotFoundPage } from '../common/pages/NotFoundPage.tsx'
 import { CourseEditPage } from './pages/courses/CourseEditPage.tsx'
 import { CourseNewPage } from './pages/courses/CourseNewPage.tsx'
+import { SyllabusEditPage } from './pages/courses/SyllabusEditPage.tsx'
 import { StepEditPage } from './pages/courses/steps/StepEditPage.tsx'
 import { StepNewPage } from './pages/courses/steps/StepNewPage.tsx'
 import { TaskEditPage } from './pages/courses/tasks/TaskEditPage.tsx'
@@ -36,6 +38,7 @@ export function route(adminPathname: string) {
 
   let p: string[] | undefined
   if ((p = match(pathname, /^\/courses\/([^/]+)\/edit\/?$/))) return <CourseEditPage id={p[0]} />
+  if ((p = match(pathname, /^\/courses\/([^/]+)\/syllabus\/?$/))) return <SyllabusEditPage courseId={p[0]} />
   if ((p = match(pathname, /^\/courses\/([^/]+)\/steps\/new\/?$/))) return <StepNewPage courseId={p[0]} />
   if ((p = match(pathname, /^\/courses\/([^/]+)\/steps\/([^/]+)\/edit\/?$/))) {
     return <StepEditPage courseId={p[0]} stepId={p[1]} />

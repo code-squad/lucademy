@@ -11,6 +11,7 @@ const toCourse = (r: Row): Course => ({
   status: r.status === 'published' ? 'published' : 'draft',
   order: Number(r.order) || 0,
   createdAt: r.createdAt,
+  syllabus: r.syllabus,
 })
 
 export async function listCourses(): Promise<Course[]> {
@@ -34,6 +35,7 @@ export async function createCourse(input: {
     status: input.status ?? 'draft',
     order: courses.length + 1,
     createdAt: new Date().toISOString(),
+    syllabus: '',
   }
   await appendRow('courses', { ...course })
   return course

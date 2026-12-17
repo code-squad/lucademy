@@ -7,7 +7,8 @@ import { router } from './routes/index.ts'
 
 export const app = express()
 
-app.use(express.json())
+// 기본 한도(100KB)는 한글 3만 자 남짓이라 긴 태스크 본문·강의계획서가 막힌다. 시트 한 칸(5만 자, 한글이면 약 150KB)보다 넉넉하게 둔다.
+app.use(express.json({ limit: '1mb' }))
 app.use('/api', router) // 모든 API는 /api 아래 (나중에 붙일 화면 주소와 구분)
 
 // 없는 주소 · 서버 오류 (순서 중요: 라우터 뒤에 둔다)
