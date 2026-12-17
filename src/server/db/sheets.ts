@@ -11,8 +11,9 @@ export const TABLES = {
   tasks: ['id', 'stepId', 'title', 'content', 'order'],
   // 코스의 공지사항(게시판). pinned는 'true'면 고정 공지. updatedAt은 마지막으로 고친 때.
   notices: ['id', 'courseId', 'title', 'content', 'pinned', 'createdAt', 'updatedAt'],
-  // 수강 등록: 어느 수강생(userId)이 어느 코스(courseId)를 듣는지. 같은 코스·같은 사람은 한 줄만 둔다.
-  enrollments: ['id', 'courseId', 'userId', 'createdAt'],
+  // 수강 신청·등록: 어느 수강생(userId)이 어느 코스(courseId)를 신청했고 어떤 상태인지. 같은 코스·같은 사람은 한 줄만 둔다.
+  // status: pending(승인 대기) · approved(수강생) · rejected(반려). 비어 있으면 approved로 본다.
+  enrollments: ['id', 'courseId', 'userId', 'createdAt', 'status', 'decidedAt'],
   // 관리자가 만들어 주는 수강생 계정. 비밀번호는 그대로 두지 않고 해시만 저장한다.
   users: ['id', 'loginId', 'name', 'passwordHash', 'createdAt'],
 } as const

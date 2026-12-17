@@ -5,7 +5,8 @@ import { Skeleton } from '@/common/components/ui/skeleton'
 import { useLearnerAsync } from '../../hooks/index.ts'
 import { learnCoursePath } from '../../utils/index.ts'
 
-// /courses/:courseId/tasks/:taskId — 태스크 하나를 읽는 화면. 로그인한 수강생만 본다.
+// /courses/:courseId/tasks/:taskId — 태스크 하나를 읽는 화면. 이 코스에 수강 승인된 수강생만 본다.
+// 승인 전이면(서버 403) 코스 화면에서 수강신청하라고 안내한다.
 // 머리(코스로 돌아가기 · 어느 스텝인지 · 제목)는 다른 페이지처럼 페이지 너비를 쓰고,
 // 본문과 이전·다음 태스크만 읽기 좋은 너비(--reading-width)로 줄여 가운데에 둔다.
 // 글자는 관리자 태스크 화면과 같은 읽기 글자(.reading-title, .markdown)를 쓴다.
@@ -13,6 +14,14 @@ export function TaskPage({ courseId, taskId, viewer }: { courseId: string; taskI
   const detail = useLearnerAsync(viewer, () => catalogApi.task(courseId, taskId), [courseId, taskId])
 
   if (!viewer) return null
+  if (detail.forbidden) {
+    return (
+      <PageHeader
+        title="수강생만 볼 수 있어요"
+        description={<>이 코스를 수강신청하고 승인을 받으면 태스크를 볼 수 있어요. <a href={learnCoursePath(courseId)} className="text-primary">코스로 가기</a></>}
+      />
+    )
+  }
   if (detail.notFound) {
     return (
       <PageHeader

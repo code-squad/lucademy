@@ -4,7 +4,7 @@ import {
   type CourseUpdate, MAX_ENROLLMENTS_PER_REQUEST, type OutlineOrder, SYLLABUS_MAX_LENGTH,
 } from '../../../shared/models/index.ts'
 import {
-  createCourse, createNotice, createStep, enrollUsers, getCourse, getOutline, listCourses, listEnrolledUsers, listNotices,
+  createCourse, createNotice, createStep, decideEnrollments, enrollUsers, getCourse, getOutline, listCourses, listEnrolledUsers, listNotices,
   listUsers, reorderOutline, unenrollUsers, updateCourse,
 } from '../../repositories/index.ts'
 import { isText, readNoticeInput } from '../../utils/index.ts'
@@ -110,7 +110,7 @@ coursesRouter.post('/:id/notices', async (req, res) => {
   res.status(201).json(await createNotice(course.id, { title, content, pinned }))
 })
 
-// 코스의 수강생 목록 (계정 정보 + 등록한 때)
+// 코스의 신청자·수강생 목록 (계정 정보 + 상태 + 신청·결정한 때)
 coursesRouter.get('/:id/enrollments', async (req, res) => {
   const course = await getCourse(req.params.id)
   if (!course) return void res.status(404).json({ error: '코스를 찾을 수 없습니다.' })
@@ -120,7 +120,8 @@ coursesRouter.get('/:id/enrollments', async (req, res) => {
 const isUserIdList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length > 0 && v.length <= MAX_ENROLLMENTS_PER_REQUEST && v.every((id) => typeof id === 'string' && id !== '')
 
-// 수강 등록: { userIds: [...] }. 이미 등록된 사람은 건너뛴다. 없는 계정이 섞여 있으면 404이고 아무도 등록하지 않는다.
+// 관리자가 바로 수강생으로 등록: { userIds: [...] }. 신청 중·반려된 사람은 승인으로 바꾸고, 이미 수강생이면 건너뛴다.
+// 없는 계정이 섞여 있으면 404이고 아무도 등록하지 않는다.
 coursesRouter.post('/:id/enrollments', async (req, res) => {
   const userIds: unknown = req.body?.userIds
   if (!isUserIdList(userIds)) {
@@ -135,7 +136,20 @@ coursesRouter.post('/:id/enrollments', async (req, res) => {
   res.json(await enrollUsers(course.id, userIds))
 })
 
-// 수강 취소: { userIds: [...] }. 등록돼 있지 않던 사람은 건너뛴다. 계정은 지우지 않는다.
+// 수강신청 승인·반려: { userIds: [...] }. 신청 중인 사람만 바꾸고 나머지는 건너뛴다.
+for (const [action, to, verb] of [['approve', 'approved', '승인'], ['reject', 'rejected', '반려']] as const) {
+  coursesRouter.post(`/:id/enrollments/${action}`, async (req, res) => {
+    const userIds: unknown = req.body?.userIds
+    if (!isUserIdList(userIds)) {
+      return void res.status(400).json({ error: `userIds에 ${verb}할 신청자 id를 1~${MAX_ENROLLMENTS_PER_REQUEST}개 넣어 주세요.` })
+    }
+    const course = await getCourse(req.params.id)
+    if (!course) return void res.status(404).json({ error: '코스를 찾을 수 없습니다.' })
+    res.json(await decideEnrollments(course.id, userIds, to))
+  })
+}
+
+// 수강 취소: { userIds: [...] }. 수강생(승인된 사람)의 줄을 지운다. 계정은 지우지 않는다.
 coursesRouter.delete('/:id/enrollments', async (req, res) => {
   const userIds: unknown = req.body?.userIds
   if (!isUserIdList(userIds)) {

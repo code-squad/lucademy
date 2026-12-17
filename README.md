@@ -56,12 +56,12 @@ src/
 │   │   ├── pages/
 │   │   │   ├── HomePage            # / (공개 코스 목록)
 │   │   │   ├── LoginPage           # /login (수강생 로그인)
-│   │   │   └── courses/            # 누구나 (태스크만 로그인한 수강생)
+│   │   │   └── courses/            # 누구나 (태스크만 수강 승인된 수강생)
 │   │   │       ├── CoursePage      # /courses/:courseId (목차 탭), …/syllabus (강의계획서 탭), …/notices (공지사항 탭)
 │   │   │       ├── NoticePage      # /courses/:courseId/notices/:noticeId (공지 하나)
 │   │   │       └── TaskPage        # /courses/:courseId/tasks/:taskId (태스크 본문 + 이전·다음)
 │   │   ├── components/      #     사용자 전용 컴포넌트 (로그인 상태 · 코스 카드 · 스텝·태스크 목록 · 이전·다음)
-│   │   ├── hooks/           #     useLearnerAsync (로그인 확인 뒤 불러오기, 로그인이 풀리면 로그인 화면으로)
+│   │   ├── hooks/           #     useLearnerAsync (로그인 확인 뒤 불러오기, 로그인이 풀리면 로그인 화면으로) · useEnrollment (내 수강 상태)
 │   │   ├── api/             #     서버 호출 → /api/... (공개 API)
 │   │   └── utils/           #     주소(paths)
 │   └── common/              #   ── 두 화면이 함께 쓰는 것
@@ -85,7 +85,7 @@ src/
 │   │   │   └── users.ts     #       /api/admin/users (수강생 계정)
 │   │   └── user/            #     /api/... 사용자 화면용
 │   │       ├── session.ts   #       /api/session (수강생 로그인·로그아웃)
-│   │       └── courses.ts   #       /api/courses (공개 코스 목록 · 코스 하나의 목차 · 태스크 하나)
+│   │       └── courses.ts   #       /api/courses (공개 코스 목록 · 코스 하나의 목차 · 태스크 하나 · 수강신청)
 │   ├── repositories/        #   코스·스텝·태스크·수강생 조회·추가 (시트 값 → 타입 변환)
 │   ├── db/sheets.ts         #   시트 읽기·쓰기 (탭 하나 = 표 하나, 첫 행 = 컬럼 이름)
 │   ├── auth/                #   관리자·수강생 로그인 (서명한 쿠키) · 비밀번호 해시(scrypt)
@@ -177,7 +177,8 @@ npm run dev
 | API | http://localhost:8787/api | 포트 변경: `API_PORT=8788 npm run dev` |
 
 ### 사용자 화면
-- 공개한 코스 목록은 누구나 보고, 코스 안의 내용은 로그인해야 본다.
+- 공개한 코스의 목차·강의계획서·공지는 누구나 보고, 태스크 본문은 그 코스에 **수강 승인된 수강생**만 본다. 승인 전에는 목차의 태스크에 자물쇠가 붙는다.
+- 코스 설명 바로 아래 **수강신청** 버튼: 로그인하지 않았으면 로그인 화면으로 가고, 로그인했으면 수강신청이 들어가 '승인 대기 중'이 된다. 관리자가 승인하면 '수강 중', 반려하면 다시 신청할 수 있다.
 - 코스를 열면 스텝별 태스크 목록이 나오고, 태스크 본문은 이전·다음으로 이어서 읽는다.
 
 ### 관리자 화면
@@ -185,6 +186,7 @@ npm run dev
 - **태스크 내용**: 마크다운으로 쓰고 미리보기로 확인한다. 본문 글자 크기·간격은 `global.css`의 `--reading-*` 변수로 바꾼다.
 - **수강생 추가**: 한 줄에 한 명씩 `이름` 또는 `이름, 아이디`로 명단을 붙여넣는다(엑셀·구글 시트 복사 가능, 한 번에 300명까지). 비운 아이디와 비밀번호는 자동으로 정해진다.
 - **수강생 관리**: 목록에서 여러 명을 골라 비밀번호를 초기화하거나 삭제한다. 삭제는 시트에서 행을 지우므로 되돌릴 수 없다.
+- **코스 수강생**: 코스를 고르고 `코스 수강생` 줄을 누른다. 위 표는 수강생 화면에서 들어온 **수강신청**(골라서 승인·반려), 아래 표는 **수강생**(골라서 수강 취소)이다. `수강생 직접 등록`으로 신청 없이 바로 넣을 수도 있다.
 
 > 비밀번호는 해시로만 저장된다. 수강생을 추가하거나 비밀번호를 초기화한 직후 CSV로 내려받거나 복사해 두지 않으면 다시 볼 수 없다.
 
@@ -276,7 +278,9 @@ API도 화면처럼 둘로 나눈다.
 | DELETE | `/api/session` | **사용자용** 수강생 로그아웃 |
 | GET | `/api/courses` | **사용자용** 공개 코스 목록 (`id`, `title`, `description`, `stepCount`, `taskCount`. 관리자가 정한 순서) |
 | GET | `/api/courses/:id` | **사용자용** 코스 하나와 강의계획서·목차 (`{ course, syllabus, steps: [{ id, title, tasks: [{ id, title }] }] }`. `syllabus`는 마크다운, 없으면 `''`. 태스크 본문은 담지 않음. 누구나, 없거나 초안이면 404) |
-| GET | `/api/courses/:id/tasks/:taskId` | **사용자용** 태스크 하나 (`{ course, step: { number, … }, task: { title, content, number: "1.2" }, prev, next }`. 이전·다음은 스텝을 넘어 이어짐. 로그인한 수강생만, 코스가 비공개이거나 태스크가 그 코스에 없으면 404) |
+| GET | `/api/courses/:id/tasks/:taskId` | **사용자용** 태스크 하나 (`{ course, step: { number, … }, task: { title, content, number: "1.2" }, prev, next }`. 이전·다음은 스텝을 넘어 이어짐. 이 코스에 수강 승인된 수강생만: 로그인 안 함 401, 승인 전(신청 안 함·대기·반려) 403 `{ error, status }`, 코스가 비공개이거나 태스크가 그 코스에 없으면 404) |
+| GET | `/api/courses/:id/enrollment` | **사용자용** 내 수강 상태 (`{ status }`: `none`·`pending`·`approved`·`rejected`. 로그인한 수강생만, 코스가 비공개면 404) |
+| POST | `/api/courses/:id/enrollment` | **사용자용** 수강신청 (승인 대기 `pending`가 됨. 반려됐으면 다시 신청. 이미 신청 중이거나 수강생이면 그대로. 로그인한 수강생만, 코스가 비공개면 404) |
 | GET | `/api/courses/:id/notices` | **사용자용** 공지 목록 (`[{ id, title, pinned, createdAt, updatedAt }]`, 본문 없음. 고정 먼저, 최근 것부터. 누구나, 코스가 비공개면 404) |
 | GET | `/api/courses/:id/notices/:noticeId` | **사용자용** 공지 하나 (`{ course, notice }`. 누구나, 코스가 비공개이거나 공지가 그 코스의 것이 아니면 404) |
 | GET | `/api/admin/session` | 관리자 로그인 상태 (로그인했으면 `{ id }`, 아니면 401) |
@@ -293,9 +297,11 @@ API도 화면처럼 둘로 나눈다.
 | GET | `/api/admin/notices/:id` | 공지 하나 |
 | PATCH | `/api/admin/notices/:id` | 공지 수정 (`title`, `content`, `pinned` 중 보낸 것만 바뀜, `updatedAt` 갱신) |
 | DELETE | `/api/admin/notices/:id` | 공지 삭제 (시트에서 행을 지움, 되돌릴 수 없음) |
-| GET | `/api/admin/courses/:id/enrollments` | 코스의 수강생 목록 (`[{ user, enrolledAt }]`) |
-| POST | `/api/admin/courses/:id/enrollments` | 수강 등록 (`{ userIds }`, 300명까지. 이미 등록된 사람은 건너뜀. 없는 계정이 섞이면 404, 아무도 등록 안 함. 결과 `{ changed, skipped }`) |
-| DELETE | `/api/admin/courses/:id/enrollments` | 수강 취소 (`{ userIds }`. 등록만 지우고 계정은 그대로. 결과 `{ changed, skipped }`) |
+| GET | `/api/admin/courses/:id/enrollments` | 코스의 수강신청자·수강생·반려된 사람 (`[{ user, status, createdAt, decidedAt }]`. `status`: `pending` 승인 대기 · `approved` 수강생 · `rejected` 반려) |
+| POST | `/api/admin/courses/:id/enrollments` | 수강생 직접 등록 (`{ userIds }`, 300명까지. 신청 중·반려된 사람은 승인으로 바뀌고, 이미 수강생이면 건너뜀. 없는 계정이 섞이면 404, 아무도 등록 안 함. 결과 `{ changed, skipped }`) |
+| POST | `/api/admin/courses/:id/enrollments/approve` | 수강신청 승인 (`{ userIds }`. 신청 중인 사람만 수강생이 되고 나머지는 건너뜀) |
+| POST | `/api/admin/courses/:id/enrollments/reject` | 수강신청 반려 (`{ userIds }`. 신청 중인 사람만. 반려된 사람은 다시 신청할 수 있음) |
+| DELETE | `/api/admin/courses/:id/enrollments` | 수강 취소 (`{ userIds }`. 수강생의 줄만 지우고 계정은 그대로. 결과 `{ changed, skipped }`) |
 | PUT | `/api/admin/courses/:id/order` | 목차 순서 변경 (`{ steps: [{ id, taskIds }] }`, 코스의 모든 스텝·태스크를 순서대로) |
 | PATCH | `/api/admin/steps/:id` | 스텝 수정 (`title`) |
 | POST | `/api/admin/steps/:id/tasks` | 태스크 추가 (`title` 필수, `content` 선택, 스텝 맨 끝에 붙음) |
