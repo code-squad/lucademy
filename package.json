@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api -- --color\" \"npm:dev:web\"",
     "dev:api": "tsx watch --env-file-if-exists=.env src/server/server.ts",
     "dev:web": "vite",
     "build": "tsc -b && vite build",
