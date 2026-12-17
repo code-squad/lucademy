@@ -41,13 +41,14 @@ function SortHead({ column, sort, onSort, className, children }: {
   )
 }
 
-// 선택 칸 + 이름 · 아이디 · 만든 날 (정렬 가능)
-function UserTableHeader({ all, some, onToggleAll, sort, onSort }: {
+// 선택 칸 + 이름 · 아이디 · 날짜 (정렬 가능). 날짜 칸 이름은 dateLabel (기본 '만든 날', 코스 수강생 표는 '등록한 날')
+function UserTableHeader({ all, some, onToggleAll, sort, onSort, dateLabel = '만든 날' }: {
   all?: boolean
   some?: boolean
   onToggleAll?: () => void
   sort?: UserSort
   onSort?: (key: UserSortKey) => void
+  dateLabel?: string
 }) {
   return (
     <TableHeader>
@@ -66,17 +67,17 @@ function UserTableHeader({ all, some, onToggleAll, sort, onSort }: {
         </TableHead>
         <SortHead column="name" sort={sort} onSort={onSort} className="w-[38%] px-2">이름</SortHead>
         <SortHead column="loginId" sort={sort} onSort={onSort} className="w-[32%] px-2">아이디</SortHead>
-        <SortHead column="createdAt" sort={sort} onSort={onSort} className="pr-5 pl-2">만든 날</SortHead>
+        <SortHead column="createdAt" sort={sort} onSort={onSort} className="pr-5 pl-2">{dateLabel}</SortHead>
       </TableRow>
     </TableHeader>
   )
 }
 
 // 불러오는 동안: 표 머리는 그대로, 행 자리에 회색 막대
-export function UserTableSkeleton({ rows = 3 }: { rows?: number }) {
+export function UserTableSkeleton({ rows = 3, dateLabel }: { rows?: number; dateLabel?: string }) {
   return (
     <Table aria-label="수강생 목록 불러오는 중" aria-busy="true" className="text-sm">
-      <UserTableHeader />
+      <UserTableHeader dateLabel={dateLabel} />
       <TableBody>
         {Array.from({ length: rows }, (_, i) => (
           <TableRow key={i} className="hover:bg-transparent">
@@ -92,19 +93,20 @@ export function UserTableSkeleton({ rows = 3 }: { rows?: number }) {
 }
 
 // 수강생 표. 줄을 눌러도 선택이 바뀐다(체크박스가 작아서). 머리의 체크박스는 지금 보이는 줄 전체를 고른다.
-// users는 이미 정렬된 순서로 받는다. 머리를 누르면 onSort로 알린다.
-export function UserTable({ users, selected, onToggle, onToggleAll, sort, onSort }: {
+// users는 이미 정렬된 순서로 받는다. 머리를 누르면 onSort로 알린다. 날짜 칸은 users의 createdAt을 보여준다(이름은 dateLabel).
+export function UserTable({ users, selected, onToggle, onToggleAll, sort, onSort, dateLabel }: {
   users: User[]
   sort: UserSort
   onSort: (key: UserSortKey) => void
   selected: Set<string>
   onToggle: (id: string) => void
   onToggleAll: () => void
+  dateLabel?: string
 }) {
   const count = users.filter((u) => selected.has(u.id)).length
   return (
     <Table className="text-sm">
-      <UserTableHeader all={count > 0 && count === users.length} some={count > 0} onToggleAll={onToggleAll} sort={sort} onSort={onSort} />
+      <UserTableHeader all={count > 0 && count === users.length} some={count > 0} onToggleAll={onToggleAll} sort={sort} onSort={onSort} dateLabel={dateLabel} />
       <TableBody>
         {users.map((user) => {
           const checked = selected.has(user.id)

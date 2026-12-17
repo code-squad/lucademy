@@ -5,6 +5,8 @@ export type { Task, TaskUpdate } from './task.ts'
 export type { Notice, NoticeDetail, NoticeInput, NoticeSummary, NoticeUpdate } from './notice.ts'
 export { byNoticeOrder, NOTICE_CONTENT_MAX_LENGTH, NOTICE_TITLE_MAX_LENGTH } from './notice.ts'
 export type { User, UserCreate } from './user.ts'
+export type { EnrolledUser, Enrollment, EnrollmentChange } from './enrollment.ts'
+export { MAX_ENROLLMENTS_PER_REQUEST } from './enrollment.ts'
 export {
   LOGIN_ID_PATTERN, MAX_NAME_LENGTH, MAX_USERS_PER_REQUEST, MIN_PASSWORD_LENGTH, userCreateProblem,
 } from './user.ts'

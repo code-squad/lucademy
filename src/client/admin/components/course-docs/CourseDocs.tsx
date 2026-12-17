@@ -1,20 +1,21 @@
-import { ChevronRight, FileText, Megaphone } from 'lucide-react'
+import { ChevronRight, FileText, Megaphone, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Course } from '../../../../shared/models/index.ts'
-import { noticesApi } from '../../api/index.ts'
+import { enrollmentsApi, noticesApi } from '../../api/index.ts'
 import { useAsync } from '../../../common/hooks/index.ts'
-import { noticesPath, syllabusEditPath } from '../../utils/index.ts'
+import { enrollmentsPath, noticesPath, syllabusEditPath } from '../../utils/index.ts'
 
-// 목차 위, 코스 제목 바로 아래의 '코스 문서' 줄들: 강의계획서 · 공지사항.
+// 목차 위, 코스 제목 바로 아래의 줄들: 강의계획서 · 공지사항 · 수강생.
 // 스텝·태스크처럼 순서가 있는 학습 내용이 아니라 코스에 딸린 문서라서 목차와 나눠 코스 제목에 붙여 둔다.
 // 줄을 누르면 그 문서의 페이지로 간다. 새 문서 종류도 DocLink 한 줄로 붙인다.
 export function CourseDocs({ course }: { course: Course }) {
   const notices = useAsync(() => noticesApi.list(course.id), [course.id])
+  const enrolled = useAsync(() => enrollmentsApi.list(course.id), [course.id])
   const written = course.syllabus.trim() !== ''
   const pinned = notices.data?.filter((n) => n.pinned).length ?? 0
 
   return (
-    <ul aria-label="코스 문서" className="flex flex-col gap-2">
+    <ul aria-label="코스 문서와 수강생" className="flex flex-col gap-2">
       <li>
         <DocLink
           href={syllabusEditPath(course.id)}
@@ -35,6 +36,15 @@ export function CourseDocs({ course }: { course: Course }) {
                 : notices.data.length === 0 ? '아직 없어요'
                   : `${notices.data.length}개${pinned ? `, 고정 ${pinned}개` : ''}`
           }
+          action="관리"
+        />
+      </li>
+      <li>
+        <DocLink
+          href={enrollmentsPath(course.id)}
+          icon={<Users />}
+          label="수강생"
+          summary={enrolled.error ? '불러오지 못했어요' : !enrolled.data ? '…' : enrolled.data.length === 0 ? '아직 없어요' : `${enrolled.data.length}명`}
           action="관리"
         />
       </li>

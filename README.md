@@ -45,7 +45,7 @@ src/
 │   │   ├── pages/           #     화면 단위. 폴더 모양 = 주소 모양
 │   │   │   ├── AdminLoginPage      # /a/login
 │   │   │   ├── CourseListPage      # /a
-│   │   │   ├── courses/            # /a/courses/... (코스·강의계획서·공지사항·스텝·태스크 추가·수정)
+│   │   │   ├── courses/            # /a/courses/... (코스·강의계획서·공지사항·수강생 등록·스텝·태스크 추가·수정)
 │   │   │   └── users/              # /a/users, /a/users/new
 │   │   ├── components/      #     관리자 전용 컴포넌트 (layout · course · outline · content · task · user)
 │   │   ├── api/             #     서버 호출 → /api/admin/... (401이면 관리자 로그인 화면으로)
@@ -120,7 +120,7 @@ npm run setup:google
 1. gcloud 설치 확인 → 없으면 Mac/Windows 설치 방법을 보여주고 종료
 2. 브라우저에서 구글 로그인
 3. 클라우드 프로젝트 생성 → Sheets API 켜기 → 서비스 계정·키 발급 → `.env` 저장
-4. 스프레드시트 주소 입력 → 서비스 계정 이메일을 **편집자**로 공유 → 연결 확인 (`courses`·`steps`·`tasks`·`notices`·`users` 탭 생성)
+4. 스프레드시트 주소 입력 → 서비스 계정 이메일을 **편집자**로 공유 → 연결 확인 (`courses`·`steps`·`tasks`·`notices`·`enrollments`·`users` 탭 생성)
 5. 관리자 아이디·비밀번호 입력 → `.env`의 `ADMIN_ID`, `ADMIN_PASSWORD`에 저장 (비밀번호는 입력해도 화면에 보이지 않는다)
 
 - 이미 구글 설정이 있으면 다시 할지 묻는다. 아니라고 하면 구글 단계는 건너뛰고, 새로 생긴 시트 탭(예: `users`)만 추가한 뒤 관리자 계정 단계로 간다. 관리자 계정을 나중에 바꾸고 싶을 때도 이렇게 다시 실행하면 된다.
@@ -148,7 +148,7 @@ npm run setup:google
 ```bash
 npm run try
 ```
-시트에 `courses`, `steps`, `tasks`, `notices`, `users` 탭이 생기고 예시 데이터가 한 줄씩 들어가면 성공.
+시트에 `courses`, `steps`, `tasks`, `notices`, `enrollments`, `users` 탭이 생기고 예시 데이터가 한 줄씩 들어가면 성공.
 이미 있는 탭과 데이터는 그대로 두고, 없는 탭과 컬럼만 추가한다. 시트의 컬럼 순서는 바꿔도 된다.
 
 ## 실행
@@ -293,13 +293,16 @@ API도 화면처럼 둘로 나눈다.
 | GET | `/api/admin/notices/:id` | 공지 하나 |
 | PATCH | `/api/admin/notices/:id` | 공지 수정 (`title`, `content`, `pinned` 중 보낸 것만 바뀜, `updatedAt` 갱신) |
 | DELETE | `/api/admin/notices/:id` | 공지 삭제 (시트에서 행을 지움, 되돌릴 수 없음) |
+| GET | `/api/admin/courses/:id/enrollments` | 코스의 수강생 목록 (`[{ user, enrolledAt }]`) |
+| POST | `/api/admin/courses/:id/enrollments` | 수강 등록 (`{ userIds }`, 300명까지. 이미 등록된 사람은 건너뜀. 없는 계정이 섞이면 404, 아무도 등록 안 함. 결과 `{ changed, skipped }`) |
+| DELETE | `/api/admin/courses/:id/enrollments` | 수강 취소 (`{ userIds }`. 등록만 지우고 계정은 그대로. 결과 `{ changed, skipped }`) |
 | PUT | `/api/admin/courses/:id/order` | 목차 순서 변경 (`{ steps: [{ id, taskIds }] }`, 코스의 모든 스텝·태스크를 순서대로) |
 | PATCH | `/api/admin/steps/:id` | 스텝 수정 (`title`) |
 | POST | `/api/admin/steps/:id/tasks` | 태스크 추가 (`title` 필수, `content` 선택, 스텝 맨 끝에 붙음) |
 | PATCH | `/api/admin/tasks/:id` | 태스크 수정 (`title`, `content` 중 보낸 것만 바뀜) |
 | GET | `/api/admin/users` | 수강생 목록 (비밀번호 해시는 담지 않음) |
 | POST | `/api/admin/users/passwords` | 비밀번호 초기화 (`{ users: [{ id, password }] }`, 새 비밀번호는 화면이 정하고 서버는 해시만 저장. 없는 계정이 섞이면 404이고 아무것도 바꾸지 않음) |
-| DELETE | `/api/admin/users` | 수강생 삭제 (`{ ids: [...] }`, 시트에서 행을 지움. 이미 없는 계정은 건너뜀) |
+| DELETE | `/api/admin/users` | 수강생 삭제 (`{ ids: [...] }`, 시트에서 행을 지움. 그 사람의 수강 등록도 함께 지움. 이미 없는 계정은 건너뜀) |
 | POST | `/api/admin/users` | 수강생 여러 명 만들기 (`{ users: [{ loginId, name, password }] }`, 최대 300명. `loginId` 영문·숫자·`._-` 3~32자, `password` 8자 이상. 아이디는 소문자로 저장. 하나라도 잘못되면 400, 아이디가 겹치면 409이고 아무도 만들지 않음. 시트에는 한 번에 추가) |
 
 예시 (로그인 쿠키를 파일에 받아 두고 쓴다):

@@ -9,6 +9,8 @@
 //   /a/courses/:courseId/notices                     → pages/courses/notices/NoticeListPage
 //   /a/courses/:courseId/notices/new                 → pages/courses/notices/NoticeNewPage
 //   /a/courses/:courseId/notices/:noticeId/edit      → pages/courses/notices/NoticeEditPage
+//   /a/courses/:courseId/enrollments                 → pages/courses/enrollments/EnrollmentListPage
+//   /a/courses/:courseId/enrollments/new             → pages/courses/enrollments/EnrollmentNewPage
 //   /a/courses/:courseId/steps/new                   → pages/courses/steps/StepNewPage
 //   /a/courses/:courseId/steps/:stepId/edit          → pages/courses/steps/StepEditPage
 //   /a/courses/:courseId/steps/:stepId/tasks/new     → pages/courses/tasks/TaskNewPage
@@ -19,6 +21,8 @@ import { CourseListPage } from './pages/CourseListPage.tsx'
 import { NotFoundPage } from '../common/pages/NotFoundPage.tsx'
 import { CourseEditPage } from './pages/courses/CourseEditPage.tsx'
 import { CourseNewPage } from './pages/courses/CourseNewPage.tsx'
+import { EnrollmentListPage } from './pages/courses/enrollments/EnrollmentListPage.tsx'
+import { EnrollmentNewPage } from './pages/courses/enrollments/EnrollmentNewPage.tsx'
 import { NoticeEditPage } from './pages/courses/notices/NoticeEditPage.tsx'
 import { NoticeListPage } from './pages/courses/notices/NoticeListPage.tsx'
 import { NoticeNewPage } from './pages/courses/notices/NoticeNewPage.tsx'
@@ -45,6 +49,8 @@ export function route(adminPathname: string) {
   let p: string[] | undefined
   if ((p = match(pathname, /^\/courses\/([^/]+)\/edit\/?$/))) return <CourseEditPage id={p[0]} />
   if ((p = match(pathname, /^\/courses\/([^/]+)\/syllabus\/?$/))) return <SyllabusEditPage courseId={p[0]} />
+  if ((p = match(pathname, /^\/courses\/([^/]+)\/enrollments\/?$/))) return <EnrollmentListPage courseId={p[0]} />
+  if ((p = match(pathname, /^\/courses\/([^/]+)\/enrollments\/new\/?$/))) return <EnrollmentNewPage courseId={p[0]} />
   if ((p = match(pathname, /^\/courses\/([^/]+)\/notices\/?$/))) return <NoticeListPage courseId={p[0]} />
   if ((p = match(pathname, /^\/courses\/([^/]+)\/notices\/new\/?$/))) return <NoticeNewPage courseId={p[0]} />
   if ((p = match(pathname, /^\/courses\/([^/]+)\/notices\/([^/]+)\/edit\/?$/))) {

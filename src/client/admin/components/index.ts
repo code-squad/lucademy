@@ -6,6 +6,7 @@
 // task/     목차에서 고른 태스크의 내용 패널
 // course-docs/ 코스에 딸린 문서 바로가기 (목차 위의 강의계획서 · 공지사항 줄)
 // notice/   공지사항 (목록 · 쓰기·수정 폼)
+// enrollment/ 코스 수강생 (찾아서 여러 명 고르는 표 · 고른 사람에게 할 일 막대)
 // user/     수강생 계정 (표 · 선택 막대 · 명단으로 여러 명 만들기 · 만든 결과)
 export * from '../../common/components/index.ts'
 export * from './layout/Layout.tsx'
@@ -20,6 +21,8 @@ export * from './task/TaskView.tsx'
 export * from './course-docs/CourseDocs.tsx'
 export * from './notice/NoticeList.tsx'
 export * from './notice/NoticeForm.tsx'
+export * from './enrollment/UserPicker.tsx'
+export * from './enrollment/PickedBar.tsx'
 export * from './user/UserTable.tsx'
 export * from './user/UserBulkForm.tsx'
 export * from './user/UserBulkResult.tsx'

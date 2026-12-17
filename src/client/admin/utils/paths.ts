@@ -30,6 +30,8 @@ export const syllabusEditPath = (courseId: string) => `${ADMIN_BASE}/courses/${e
 export const noticesPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/notices`
 export const noticeNewPath = (courseId: string) => `${noticesPath(courseId)}/new`
 export const noticeEditPath = (courseId: string, noticeId: string) => `${noticesPath(courseId)}/${e(noticeId)}/edit`
+export const enrollmentsPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/enrollments`
+export const enrollmentNewPath = (courseId: string) => `${enrollmentsPath(courseId)}/new`
 export const stepNewPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/steps/new`
 export const stepEditPath = (courseId: string, stepId: string) =>
   `${ADMIN_BASE}/courses/${e(courseId)}/steps/${e(stepId)}/edit`

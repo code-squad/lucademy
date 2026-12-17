@@ -1,7 +1,7 @@
 // /api/admin/users — 수강생 계정 (관리자 전용. routes/admin/index.ts에서 잠근다)
 import { Router } from 'express'
 import { MAX_USERS_PER_REQUEST, MIN_PASSWORD_LENGTH, userCreateProblem, type UserCreate } from '../../../shared/models/index.ts'
-import { createUsers, deleteUsers, listUsers, resetPasswords } from '../../repositories/index.ts'
+import { createUsers, deleteEnrollmentsOfUsers, deleteUsers, listUsers, resetPasswords } from '../../repositories/index.ts'
 
 export const usersRouter = Router()
 
@@ -61,10 +61,11 @@ usersRouter.post('/passwords', async (req, res) => {
   res.json({ updated: updated.length })
 })
 
-// 수강생 삭제: { ids: [...] }. 이미 없는 계정은 건너뛴다.
+// 수강생 삭제: { ids: [...] }. 이미 없는 계정은 건너뛴다. 그 사람의 수강 등록도 함께 지운다.
 usersRouter.delete('/', async (req, res) => {
   const ids: unknown = req.body?.ids
   if (!isIdList(ids)) return void res.status(400).json({ error: `ids에 지울 수강생 id를 1~${MAX_USERS_PER_REQUEST}개 넣어 주세요.` })
   const deleted = await deleteUsers(ids)
+  await deleteEnrollmentsOfUsers(ids)
   res.json({ deleted: deleted.length })
 })
