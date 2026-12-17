@@ -3,6 +3,12 @@
   "version": "0.1.2",
   "license": "MIT",
   "description": "Lucademy 프로젝트를 새로 만든다. 구글 시트를 DB로 쓰는 최소 LMS (Express + React).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/code-squad/lucademy.git",
+    "directory": "packages/create-lucademy"
+  },
+  "homepage": "https://github.com/code-squad/lucademy#readme",
   "keywords": ["lucademy", "lms", "create", "template", "google-sheets"],
   "type": "module",
   "bin": {

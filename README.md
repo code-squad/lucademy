@@ -57,7 +57,8 @@ src/
 │   │   │   ├── HomePage            # / (공개 코스 목록)
 │   │   │   ├── LoginPage           # /login (수강생 로그인)
 │   │   │   └── courses/            # 로그인한 수강생만
-│   │   │       ├── CoursePage      # /courses/:courseId (목차 탭), …/syllabus (강의계획서 탭)
+│   │   │       ├── CoursePage      # /courses/:courseId (목차 탭), …/syllabus (강의계획서 탭), …/notices (공지사항 탭)
+│   │   │       ├── NoticePage      # /courses/:courseId/notices/:noticeId (공지 하나)
 │   │   │       └── TaskPage        # /courses/:courseId/tasks/:taskId (태스크 본문 + 이전·다음)
 │   │   ├── components/      #     사용자 전용 컴포넌트 (로그인 상태 · 코스 카드 · 스텝·태스크 목록 · 이전·다음)
 │   │   ├── hooks/           #     useLearnerAsync (로그인 확인 뒤 불러오기, 로그인이 풀리면 로그인 화면으로)
@@ -233,19 +234,31 @@ npm create @code-squad/lucademy@latest my-lms
 - npm이 `.gitignore`를 빼 버리므로 `_gitignore`로 담았다가 만들 때 되돌린다.
 - 만들 때 `package.json`의 `name`을 폴더 이름으로 바꾼다.
 
-### 내보내는 순서
-1. 바꾼 내용을 모두 커밋한다(커밋하지 않은 새 파일도 템플릿에 들어가므로, 깨끗한 상태에서 내보낸다).
-2. `packages/create-lucademy/package.json`의 `version`을 올린다(같은 버전은 다시 올릴 수 없다).
-3. 담길 파일을 확인한다:
+### 내보내는 순서 (자동)
+main에 push하면 GitHub Actions(`.github/workflows/publish.yml`)가 npm에 올린다. 단, **`packages/create-lucademy/package.json`의 `version`이 npm에 아직 없을 때만** 올린다(같은 버전은 다시 올릴 수 없다). 코드만 바꾼 push는 검사만 하고 건너뛴다.
+1. 코드를 고치고, 템플릿으로 내보낼 때가 되면 버전을 올린다:
    ```bash
    cd packages/create-lucademy
-   npm pack --dry-run
+   npm version patch --no-git-tag-version
    ```
-4. npm에 로그인하고 내보낸다. npmjs.com의 `code-squad` 조직 멤버여야 한다(2단계 인증 필요). 조직 패키지라도 `publishConfig.access`가 `public`이라 공개로 나간다.
-   ```bash
-   npm login
-   npm publish
-   ```
+2. 커밋하고 main에 push한다. GitHub의 Actions 탭 → "npm 배포"에서 결과를 본다. 올리기 전에 타입 검사와 빌드를 하고, 실패하면 올리지 않는다.
+3. 담길 파일을 미리 보려면 `npm pack --dry-run` (올리지 않는다).
+
+이 워크플로 파일은 템플릿에 담지 않는다(만든 프로젝트가 이 패키지를 배포하려 하지 않게).
+
+### 처음 한 번: npm에 이 저장소를 등록 (Trusted Publishing)
+GitHub에 npm 토큰을 저장하지 않는다. 대신 npm이 "이 저장소의 이 워크플로에서 온 배포만 받는다"고 등록해 둔다. `code-squad` npm 조직의 관리자가 한다.
+1. npmjs.com → `@code-squad/create-lucademy` → **Settings** → **Trusted Publisher** → **GitHub Actions**
+2. Organization or user `code-squad`, Repository `lucademy`, Workflow filename `publish.yml`, Environment는 비워 둔다.
+3. 저장한다. (원하면 같은 화면의 Publishing access를 "Require two-factor authentication and disallow tokens"로 바꿔 토큰 배포를 막는다. 자동 배포는 계속 된다.)
+
+### 손으로 내보내기 (비상용)
+npmjs.com의 `code-squad` 조직 멤버여야 한다(2단계 인증 필요).
+```bash
+cd packages/create-lucademy
+npm login
+npm publish
+```
 
 ## API
 API도 화면처럼 둘로 나눈다.
@@ -264,6 +277,8 @@ API도 화면처럼 둘로 나눈다.
 | GET | `/api/courses` | **사용자용** 공개 코스 목록 (`id`, `title`, `description`, `stepCount`, `taskCount`. 관리자가 정한 순서) |
 | GET | `/api/courses/:id` | **사용자용** 코스 하나와 강의계획서·목차 (`{ course, syllabus, steps: [{ id, title, tasks: [{ id, title }] }] }`. `syllabus`는 마크다운, 없으면 `''`. 태스크 본문은 담지 않음. 로그인한 수강생만(아니면 401), 없거나 초안이면 404) |
 | GET | `/api/courses/:id/tasks/:taskId` | **사용자용** 태스크 하나 (`{ course, step: { number, … }, task: { title, content, number: "1.2" }, prev, next }`. 이전·다음은 스텝을 넘어 이어짐. 로그인한 수강생만, 코스가 비공개이거나 태스크가 그 코스에 없으면 404) |
+| GET | `/api/courses/:id/notices` | **사용자용** 공지 목록 (`[{ id, title, pinned, createdAt, updatedAt }]`, 본문 없음. 고정 먼저, 최근 것부터. 로그인한 수강생만, 코스가 비공개면 404) |
+| GET | `/api/courses/:id/notices/:noticeId` | **사용자용** 공지 하나 (`{ course, notice }`. 로그인한 수강생만, 코스가 비공개이거나 공지가 그 코스의 것이 아니면 404) |
 | GET | `/api/admin/session` | 관리자 로그인 상태 (로그인했으면 `{ id }`, 아니면 401) |
 | POST | `/api/admin/session` | 관리자 로그인 (`{ id, password }`가 `.env`의 관리자 계정과 같으면 쿠키를 붙임) |
 | DELETE | `/api/admin/session` | 관리자 로그아웃 |

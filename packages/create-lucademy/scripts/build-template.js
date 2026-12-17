@@ -2,7 +2,7 @@
 // 템플릿을 따로 관리하지 않고, 저장소 = 템플릿이 되게 한다.
 //
 // - git이 관리하는 파일(+ 아직 커밋 안 한 새 파일)만 복사한다. .env, node_modules, dist 처럼 무시하는 파일은 들어가지 않는다.
-// - 이 패키지 폴더(packages/) 자체는 넣지 않는다.
+// - 이 패키지 폴더(packages/)와 이 패키지를 배포하는 워크플로(.github/workflows/publish.yml)는 넣지 않는다.
 // - npm은 패키지 안의 .gitignore를 빼 버리므로 _gitignore 로 이름을 바꿔 넣고, 만들 때 되돌린다(bin/index.js).
 // - 템플릿의 package.json은 이름·버전을 비워 두고, 만들 때 프로젝트 이름으로 채운다.
 import { execFileSync } from 'node:child_process'
@@ -15,7 +15,7 @@ const repoRoot = resolve(pkgDir, '../..')
 const templateDir = join(pkgDir, 'template')
 
 /** 템플릿에 넣지 않을 경로 (저장소 기준) */
-const EXCLUDE = [/^packages\//, /^\.claude\//, /^\.env$/, /^\.env\./, /^\.netlify\//]
+const EXCLUDE = [/^packages\//, /^\.github\/workflows\/publish\.yml$/, /^\.claude\//, /^\.env$/, /^\.env\./, /^\.netlify\//]
 const KEEP = [/^\.env\.example$/]
 const RENAME = { '.gitignore': '_gitignore' }
 

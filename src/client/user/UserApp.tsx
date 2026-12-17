@@ -4,6 +4,8 @@
 //   /login            → pages/LoginPage   (틀 없이 가운데 상자만)
 //   /courses/:courseId                → pages/courses/CoursePage (목차 탭: 스텝·태스크 목록. 로그인한 수강생만)
 //   /courses/:courseId/syllabus       → pages/courses/CoursePage (강의계획서 탭. 로그인한 수강생만)
+//   /courses/:courseId/notices        → pages/courses/CoursePage (공지사항 탭. 로그인한 수강생만)
+//   /courses/:courseId/notices/:noticeId → pages/courses/NoticePage (공지 하나. 로그인한 수강생만)
 //   /courses/:courseId/tasks/:taskId  → pages/courses/TaskPage   (태스크 본문. 로그인한 수강생만)
 import type { User } from '../../shared/models/index.ts'
 import { useAsync } from '../common/hooks/index.ts'
@@ -11,6 +13,7 @@ import { NotFoundPage } from '../common/pages/NotFoundPage.tsx'
 import { sessionApi } from './api/index.ts'
 import { UserLayout } from './components/index.ts'
 import { CoursePage } from './pages/courses/CoursePage.tsx'
+import { NoticePage } from './pages/courses/NoticePage.tsx'
 import { TaskPage } from './pages/courses/TaskPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
@@ -33,6 +36,8 @@ function route(pathname: string, viewer: Viewer) {
   const m = matchLearnPath(pathname)
   if (m?.page === 'course') return <CoursePage courseId={m.courseId} tab="outline" viewer={viewer} />
   if (m?.page === 'syllabus') return <CoursePage courseId={m.courseId} tab="syllabus" viewer={viewer} />
+  if (m?.page === 'notices') return <CoursePage courseId={m.courseId} tab="notices" viewer={viewer} />
+  if (m?.page === 'notice') return <NoticePage courseId={m.courseId} noticeId={m.noticeId} viewer={viewer} />
   if (m?.page === 'task') return <TaskPage courseId={m.courseId} taskId={m.taskId} viewer={viewer} />
   return <NotFoundPage homeHref={homePath()} homeLabel="코스 목록" />
 }

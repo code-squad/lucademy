@@ -1,7 +1,7 @@
 import type { Viewer } from '../../UserApp.tsx'
 import { catalogApi } from '../../api/index.ts'
 import {
-  BackLink, type CourseTab, CourseStepList, CourseStepListSkeleton, CourseTabs, MarkdownView, PageHeader,
+  BackLink, type CourseTab, CourseStepList, CourseStepListSkeleton, CourseTabs, MarkdownView, NoticeBoard, PageHeader,
 } from '../../components/index.ts'
 import { Skeleton } from '@/common/components/ui/skeleton'
 import { useLearnerAsync } from '../../hooks/index.ts'
@@ -10,7 +10,8 @@ import { homePath, learnCoursePath } from '../../utils/index.ts'
 // 코스 화면. 로그인한 수강생만 본다. 코스 제목 아래 탭으로 내용을 고른다(CourseTabs).
 //   /courses/:courseId           목차 탭: 스텝·태스크 목록. 태스크를 누르면 그 태스크 화면으로 간다.
 //   /courses/:courseId/syllabus  강의계획서 탭: 읽기 좋은 너비(--reading-width)로 가운데에 둔다(태스크 본문과 같은 모양).
-// 두 탭 모두 같은 코스 정보 한 번으로 그린다(강의계획서도 코스 정보에 함께 온다).
+//   /courses/:courseId/notices   공지사항 탭: 게시판 목록(NoticeBoard). 공지 목록은 이 탭을 열 때만 따로 받는다.
+// 목차·강의계획서 탭은 같은 코스 정보 한 번으로 그린다(강의계획서도 코스 정보에 함께 온다).
 export function CoursePage({ courseId, tab, viewer }: { courseId: string; tab: CourseTab; viewer: Viewer }) {
   const detail = useLearnerAsync(viewer, () => catalogApi.get(courseId), [courseId])
 
@@ -48,6 +49,8 @@ export function CoursePage({ courseId, tab, viewer }: { courseId: string; tab: C
           {detail.data && <CourseStepList courseId={courseId} steps={detail.data.steps} />}
         </>
       )}
+
+      {tab === 'notices' && <NoticeBoard courseId={courseId} viewer={viewer} />}
 
       {tab === 'syllabus' && (
         <div className="mx-auto w-full max-w-(--reading-width)">

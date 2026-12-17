@@ -7,6 +7,10 @@ export const homePath = () => '/'
 export const learnCoursePath = (courseId: string) => `/courses/${e(courseId)}`
 /** 코스의 강의계획서 */
 export const learnSyllabusPath = (courseId: string) => `${learnCoursePath(courseId)}/syllabus`
+/** 코스의 공지 목록 */
+export const learnNoticesPath = (courseId: string) => `${learnCoursePath(courseId)}/notices`
+/** 공지 하나 */
+export const learnNoticePath = (courseId: string, noticeId: string) => `${learnNoticesPath(courseId)}/${e(noticeId)}`
 /** 태스크 하나 (본문 읽기) */
 export const learnTaskPath = (courseId: string, taskId: string) => `${learnCoursePath(courseId)}/tasks/${e(taskId)}`
 
@@ -32,11 +36,17 @@ export function courseIdOf(next: string): string | undefined {
 export function matchLearnPath(pathname: string):
   | { page: 'course'; courseId: string }
   | { page: 'syllabus'; courseId: string }
+  | { page: 'notices'; courseId: string }
+  | { page: 'notice'; courseId: string; noticeId: string }
   | { page: 'task'; courseId: string; taskId: string }
   | null {
   const d = decodeURIComponent
   const task = pathname.match(/^\/courses\/([^/]+)\/tasks\/([^/]+)\/?$/)
   if (task) return { page: 'task', courseId: d(task[1]), taskId: d(task[2]) }
+  const notice = pathname.match(/^\/courses\/([^/]+)\/notices\/([^/]+)\/?$/)
+  if (notice) return { page: 'notice', courseId: d(notice[1]), noticeId: d(notice[2]) }
+  const notices = pathname.match(/^\/courses\/([^/]+)\/notices\/?$/)
+  if (notices) return { page: 'notices', courseId: d(notices[1]) }
   const syllabus = pathname.match(/^\/courses\/([^/]+)\/syllabus\/?$/)
   if (syllabus) return { page: 'syllabus', courseId: d(syllabus[1]) }
   const course = pathname.match(/^\/courses\/([^/]+)\/?$/)

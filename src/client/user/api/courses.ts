@@ -1,4 +1,4 @@
-import type { CourseDetail, CourseSummary, TaskDetail } from '../../../shared/models/index.ts'
+import type { CourseDetail, CourseSummary, NoticeDetail, NoticeSummary, TaskDetail } from '../../../shared/models/index.ts'
 import { request } from '../../common/api/index.ts'
 
 // 사용자 화면의 코스 API (/api/courses, 서버 routes/user/). 목록은 로그인 없이, 코스 하나는 로그인해야 볼 수 있다.
@@ -10,4 +10,9 @@ export const catalogApi = {
   /** 태스크 하나(본문) + 이전·다음 태스크. 로그인한 수강생만, 없으면 404 */
   task: (courseId: string, taskId: string) =>
     request<TaskDetail>(`/courses/${encodeURIComponent(courseId)}/tasks/${encodeURIComponent(taskId)}`),
+  /** 공지 목록(본문 빼고). 고정 먼저, 최근 것부터. 로그인한 수강생만, 코스가 없으면 404 */
+  notices: (courseId: string) => request<NoticeSummary[]>(`/courses/${encodeURIComponent(courseId)}/notices`),
+  /** 공지 하나. 로그인한 수강생만, 없으면 404 */
+  notice: (courseId: string, noticeId: string) =>
+    request<NoticeDetail>(`/courses/${encodeURIComponent(courseId)}/notices/${encodeURIComponent(noticeId)}`),
 }
