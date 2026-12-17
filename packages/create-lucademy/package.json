@@ -1,6 +1,6 @@
 {
   "name": "@code-squad/create-lucademy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "description": "Lucademy 프로젝트를 새로 만든다. 구글 시트를 DB로 쓰는 최소 LMS (Express + React).",
   "keywords": ["lucademy", "lms", "create", "template", "google-sheets"],

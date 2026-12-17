@@ -95,7 +95,7 @@ src/
 
 - `scripts/try-sheets.ts`: 시트 연결 확인용 스크립트 (예시 데이터 추가, `npm run try`)
 - `scripts/setup-google.ts`: 구글 클라우드·시트 자동 설정
-- `packages/create-lucademy/`: 이 저장소를 템플릿으로 내보내는 npm 패키지 `@codesquad/create-lucademy` (아래 "npm으로 템플릿 내보내기")
+- `packages/create-lucademy/`: 이 저장소를 템플릿으로 내보내는 npm 패키지 `@code-squad/create-lucademy` (아래 "npm으로 템플릿 내보내기")
 - `netlify.toml`, `netlify/functions/api.ts`: Netlify 배포 설정 · Express 앱을 감싼 API 함수 (아래 "Netlify 배포")
 
 ## 디자인 규칙
@@ -210,9 +210,9 @@ Netlify 사이트 설정 → **Environment variables**에 `.env`와 같은 이�
 - **함수 크기**: 구글 API는 시트만 담은 `@googleapis/sheets`를 써서 함수 묶음이 2MB쯤이다. 전체 `googleapis`(34MB)는 쓰지 않는다. 다른 구글 API가 필요하면 그 API만 담은 `@googleapis/<이름>` 패키지를 추가한다.
 
 ## npm으로 템플릿 내보내기
-이 저장소는 npm 패키지 `@codesquad/create-lucademy`로도 나간다. 받는 사람은 아래 한 줄로 같은 프로젝트를 새 폴더에 만든다.
+이 저장소는 npm 패키지 `@code-squad/create-lucademy`로도 나간다. 받는 사람은 아래 한 줄로 같은 프로젝트를 새 폴더에 만든다.
 ```bash
-npm create @codesquad/lucademy@latest my-lms
+npm create @code-squad/lucademy@latest my-lms
 ```
 
 패키지는 `packages/create-lucademy/`에 있다. 템플릿을 따로 관리하지 않는다: `npm publish`(또는 `npm pack`) 직전에 `scripts/build-template.js`가 저장소의 지금 파일을 `template/`으로 복사한다.
@@ -228,7 +228,7 @@ npm create @codesquad/lucademy@latest my-lms
    cd packages/create-lucademy
    npm pack --dry-run
    ```
-4. npm에 로그인하고 내보낸다. npmjs.com의 `codesquad` 조직 멤버여야 한다. 조직 패키지라도 `publishConfig.access`가 `public`이라 공개로 나간다.
+4. npm에 로그인하고 내보낸다. npmjs.com의 `code-squad` 조직 멤버여야 한다(2단계 인증 필요). 조직 패키지라도 `publishConfig.access`가 `public`이라 공개로 나간다.
    ```bash
    npm login
    npm publish

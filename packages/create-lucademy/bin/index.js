@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// npm create @codesquad/lucademy [폴더 이름]
+// npm create @code-squad/lucademy [폴더 이름]
 // 템플릿(template/)을 새 폴더에 복사하고, 다음에 할 일을 알려준다. 의존성 없이 Node 기본 모듈만 쓴다.
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -30,7 +30,7 @@ async function askName() {
 
 const arg = process.argv.slice(2).find((a) => !a.startsWith('-'))
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  console.log(`\n사용법: npm create @codesquad/lucademy ${dim('[폴더 이름]')}\n`)
+  console.log(`\n사용법: npm create @code-squad/lucademy ${dim('[폴더 이름]')}\n`)
   process.exit(0)
 }
 

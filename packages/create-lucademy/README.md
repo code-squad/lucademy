@@ -1,4 +1,4 @@
-# @codesquad/create-lucademy
+# @code-squad/create-lucademy
 
 Lucademy 프로젝트를 새로 만든다. Lucademy는 구글 스프레드시트를 DB로 쓰는 최소 LMS(코스 > 스텝 > 태스크)다. Express API와 React 화면으로 되어 있고, 받은 코드를 마음대로 고쳐 나에게 맞는 LMS로 키운다.
 
@@ -7,7 +7,7 @@ Lucademy 프로젝트를 새로 만든다. Lucademy는 구글 스프레드시트
 Node 24 이상이 필요하다.
 
 ```bash
-npm create @codesquad/lucademy@latest my-lms
+npm create @code-squad/lucademy@latest my-lms
 cd my-lms
 npm install
 npm run setup:google
