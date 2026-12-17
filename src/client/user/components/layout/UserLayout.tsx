@@ -2,9 +2,9 @@ import { type ReactNode, useState } from 'react'
 import { Button } from '@/common/components/ui/button'
 import type { Viewer } from '../../UserApp.tsx'
 import { sessionApi } from '../../api/index.ts'
-import { homePath, loginPath } from '../../utils/index.ts'
+import { homePath, loginPath, mePath } from '../../utils/index.ts'
 
-// 사용자 화면의 틀: 위쪽 띠(Lucademy · 로그인 상태) + 가운데 본문. 관리자 화면과 같은 색·글꼴 토큰을 쓴다.
+// 사용자 화면의 틀: 위쪽 띠(Lucademy · 로그인 상태, 이름을 누르면 마이페이지) + 가운데 본문. 관리자 화면과 같은 색·글꼴 토큰을 쓴다.
 export function UserLayout({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
@@ -39,7 +39,9 @@ function SignedIn({ name }: { name: string }) {
 
   return (
     <div className="flex items-center gap-3">
-      <span className="text-sm"><b className="font-semibold">{name}</b>님</span>
+      <a href={mePath()} title="마이페이지" className="rounded-md px-2 py-1 text-sm text-foreground no-underline hover:bg-accent">
+        <b className="font-semibold">{name}</b>님
+      </a>
       <Button variant="ghost" size="sm" onClick={logout} disabled={busy}>
         {busy ? '로그아웃 중...' : '로그아웃'}
       </Button>

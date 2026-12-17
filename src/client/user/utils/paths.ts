@@ -14,6 +14,10 @@ export const learnNoticePath = (courseId: string, noticeId: string) => `${learnN
 /** 태스크 하나 (본문 읽기) */
 export const learnTaskPath = (courseId: string, taskId: string) => `${learnCoursePath(courseId)}/tasks/${e(taskId)}`
 
+/** 마이페이지 (내 계정 · 비밀번호 변경) */
+export const mePath = () => '/me'
+export const isMePage = (pathname: string) => pathname.replace(/\/$/, '') === mePath()
+
 export const isLoginPage = (pathname: string) => pathname.replace(/\/$/, '') === '/login'
 /** 로그인 화면. next를 넘기면 로그인한 뒤 그 화면으로 간다. */
 export const loginPath = (next?: string) => `/login${next ? `?next=${e(next)}` : ''}`

@@ -8,4 +8,7 @@ export const sessionApi = {
   login: (loginId: string, password: string) =>
     request<{ user: User }>('/session', { method: 'POST', body: { loginId, password } }),
   logout: () => request<void>('/session', { method: 'DELETE' }),
+  /** 내 비밀번호 바꾸기. 지금 비밀번호가 틀리면 오류를 던진다. 다른 기기의 로그인은 풀린다. */
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('/session/password', { method: 'PUT', body: { currentPassword, newPassword } }),
 }

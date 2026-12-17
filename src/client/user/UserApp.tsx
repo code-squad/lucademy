@@ -2,13 +2,14 @@
 // 화면 안의 이동은 페이지를 새로 불러오지 않는다(useClientNavigation). 로그인 확인도 처음 한 번만 한다.
 // 새 페이지는 여기에 추가한다. user/pages/ 폴더는 주소와 같은 모양으로 둔다.
 //   /                 → pages/HomePage    (공개 코스 목록. 누구나)
-// 로그인이 필요한 화면은 태스크뿐이다. 코스·강의계획서·공지는 누구나 본다.
+// 로그인이 필요한 화면은 태스크와 마이페이지뿐이다. 코스·강의계획서·공지는 누구나 본다.
 //   /login            → pages/LoginPage   (틀 없이 가운데 상자만)
 //   /courses/:courseId                → pages/courses/CoursePage (목차 탭: 스텝·태스크 목록. 누구나)
 //   /courses/:courseId/syllabus       → pages/courses/CoursePage (강의계획서 탭. 누구나)
 //   /courses/:courseId/notices        → pages/courses/CoursePage (공지사항 탭. 누구나)
 //   /courses/:courseId/notices/:noticeId → pages/courses/NoticePage (공지 하나. 누구나)
-//   /courses/:courseId/tasks/:taskId  → pages/courses/TaskPage   (태스크 본문. 로그인한 수강생만)
+//   /courses/:courseId/tasks/:taskId  → pages/courses/TaskPage   (태스크 본문. 수강 승인된 수강생만)
+//   /me                               → pages/MyPage               (마이페이지: 내 계정 · 비밀번호 변경. 로그인한 수강생만)
 import type { User } from '../../shared/models/index.ts'
 import { useAsync } from '../common/hooks/index.ts'
 import { NotFoundPage } from '../common/pages/NotFoundPage.tsx'
@@ -20,7 +21,8 @@ import { NoticePage } from './pages/courses/NoticePage.tsx'
 import { TaskPage } from './pages/courses/TaskPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
-import { homePath, isLoginPage, matchLearnPath } from './utils/index.ts'
+import { MyPage } from './pages/MyPage.tsx'
+import { homePath, isLoginPage, isMePage, matchLearnPath } from './utils/index.ts'
 
 /** 로그인한 수강생. 확인하는 중이면 undefined, 로그인하지 않았으면 null */
 export type Viewer = User | null | undefined
@@ -37,6 +39,7 @@ export function UserApp() {
 
 function route(pathname: string, viewer: Viewer) {
   if (pathname === homePath()) return <HomePage />
+  if (isMePage(pathname)) return <MyPage viewer={viewer} />
   const m = matchLearnPath(pathname)
   if (m?.page === 'course') return <CoursePage courseId={m.courseId} tab="outline" viewer={viewer} />
   if (m?.page === 'syllabus') return <CoursePage courseId={m.courseId} tab="syllabus" viewer={viewer} />

@@ -56,6 +56,7 @@ src/
 │   │   ├── pages/
 │   │   │   ├── HomePage            # / (공개 코스 목록)
 │   │   │   ├── LoginPage           # /login (수강생 로그인)
+│   │   │   ├── MyPage              # /me (마이페이지: 내 계정 · 비밀번호 변경)
 │   │   │   └── courses/            # 누구나 (태스크만 수강 승인된 수강생)
 │   │   │       ├── CoursePage      # /courses/:courseId (목차 탭), …/syllabus (강의계획서 탭), …/notices (공지사항 탭)
 │   │   │       ├── NoticePage      # /courses/:courseId/notices/:noticeId (공지 하나)
@@ -179,6 +180,7 @@ npm run dev
 ### 사용자 화면
 - 공개한 코스의 목차·강의계획서·공지는 누구나 보고, 태스크 본문은 그 코스에 **수강 승인된 수강생**만 본다. 승인 전에는 목차의 태스크에 자물쇠가 붙는다.
 - 코스 설명 바로 아래 **수강신청** 버튼: 로그인하지 않았으면 로그인 화면으로 가고, 로그인했으면 수강신청이 들어가 '승인 대기 중'이 된다. 관리자가 승인하면 '수강 중', 반려하면 다시 신청할 수 있다.
+- **마이페이지**(`/me`): 위쪽 띠의 이름을 누르면 간다. 내 이름·아이디를 보고 비밀번호를 바꾼다.
 - 코스를 열면 스텝별 태스크 목록이 나오고, 태스크 본문은 이전·다음으로 이어서 읽는다.
 
 ### 관리자 화면
@@ -276,6 +278,7 @@ API도 화면처럼 둘로 나눈다.
 | GET | `/api/session` | **사용자용** 수강생 로그인 상태 (`{ user }`, 로그인하지 않았으면 `user: null`) |
 | POST | `/api/session` | **사용자용** 수강생 로그인 (`{ loginId, password }`. 아이디는 대소문자 구분 없음. 틀리면 401) |
 | DELETE | `/api/session` | **사용자용** 수강생 로그아웃 |
+| PUT | `/api/session/password` | **사용자용** 내 비밀번호 변경 (`{ currentPassword, newPassword }`, 새 비밀번호 8자 이상. 지금 비밀번호가 틀리면 400. 바꾸면 다른 기기의 로그인은 풀리고 지금 브라우저는 그대로) |
 | GET | `/api/courses` | **사용자용** 공개 코스 목록 (`id`, `title`, `description`, `stepCount`, `taskCount`. 관리자가 정한 순서) |
 | GET | `/api/courses/:id` | **사용자용** 코스 하나와 강의계획서·목차 (`{ course, syllabus, steps: [{ id, title, tasks: [{ id, title }] }] }`. `syllabus`는 마크다운, 없으면 `''`. 태스크 본문은 담지 않음. 누구나, 없거나 초안이면 404) |
 | GET | `/api/courses/:id/tasks/:taskId` | **사용자용** 태스크 하나 (`{ course, step: { number, … }, task: { title, content, number: "1.2" }, prev, next }`. 이전·다음은 스텝을 넘어 이어짐. 이 코스에 수강 승인된 수강생만: 로그인 안 함 401, 승인 전(신청 안 함·대기·반려) 403 `{ error, status }`, 코스가 비공개이거나 태스크가 그 코스에 없으면 404) |

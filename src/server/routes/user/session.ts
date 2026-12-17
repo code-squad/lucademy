@@ -1,6 +1,10 @@
-// /api/session — 수강생 로그인 상태 확인 · 로그인 · 로그아웃
+// /api/session — 수강생 로그인 상태 확인 · 로그인 · 로그아웃 · 비밀번호 변경
 import { Router } from 'express'
+import { MIN_PASSWORD_LENGTH } from '../../../shared/models/index.ts'
+import { verifyPassword } from '../../auth/password.ts'
 import { clearUserCookie, currentUser, setUserCookie, verifyUserLogin } from '../../auth/user-session.ts'
+import { requireUser } from '../../middlewares/require-user.ts'
+import { findUserById, resetPasswords } from '../../repositories/index.ts'
 
 export const userSessionRouter = Router()
 
@@ -20,6 +24,31 @@ userSessionRouter.post('/', async (req, res) => {
   setUserCookie(req, res, user)
   const { passwordHash: _, ...rest } = user
   res.json({ user: rest })
+})
+
+// 비밀번호 변경: { currentPassword, newPassword }. 로그인한 수강생이 자기 비밀번호를 바꾼다.
+// 지금 비밀번호가 틀리면 400(401이 아니다: 로그인은 되어 있으므로 화면이 로그인 창으로 보내지 않게).
+// 바꾸면 다른 기기의 로그인은 풀리고(쿠키 서명에 비밀번호 해시가 들어간다), 지금 브라우저는 새 쿠키로 로그인을 이어 간다.
+userSessionRouter.put('/password', requireUser, async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {}
+  if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string') {
+    return void res.status(400).json({ error: '지금 비밀번호와 새 비밀번호를 입력하세요.' })
+  }
+  if (newPassword.length < MIN_PASSWORD_LENGTH) {
+    return void res.status(400).json({ error: `새 비밀번호는 ${MIN_PASSWORD_LENGTH}자 이상이에요.` })
+  }
+  const id = (res.locals.user as { id: string }).id
+  const account = await findUserById(id)
+  if (!account || !(await verifyPassword(currentPassword, account.passwordHash))) {
+    return void res.status(400).json({ error: '지금 비밀번호가 맞지 않아요.' })
+  }
+  if (currentPassword === newPassword) {
+    return void res.status(400).json({ error: '새 비밀번호가 지금 비밀번호와 같아요.' })
+  }
+  await resetPasswords([{ id, password: newPassword }])
+  const updated = await findUserById(id)
+  if (updated) setUserCookie(req, res, updated)
+  res.status(204).end()
 })
 
 // 로그아웃
