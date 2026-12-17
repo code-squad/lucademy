@@ -8,11 +8,11 @@ import { stepNewPath } from '../../utils/index.ts'
 import { BackIconButton } from '../../../common/components/common/BackLink.tsx'
 import { OutlineList } from './OutlineList.tsx'
 import { OutlineSkeleton } from './OutlineSkeleton.tsx'
-import { SyllabusLink } from '../syllabus/SyllabusLink.tsx'
+import { CourseDocs } from '../course-docs/CourseDocs.tsx'
 
 // 선택한 코스의 목차: 스텝 1, 2, 3 … 아래에 태스크 1.1, 1.2 …
 // 번호와 세로선이 Lucademy 관리자 화면의 대표 모양이다.
-// 코스 제목 바로 아래에 강의계획서 바로가기 줄이 있다(SyllabusLink).
+// 코스 제목 바로 아래에 강의계획서·공지사항 바로가기 줄이 있다(CourseDocs).
 // 추가·수정은 모두 자기 페이지로 이동해서 한다. 코스 수정은 코스 표의 각 줄에, 스텝 추가는 목차 맨 끝에,
 // 스텝·태스크 수정과 태스크 추가는 목차 안에 있다(OutlineList).
 // '순서 변경'을 누르면 손잡이가 나와 끌어서 옮길 수 있고, 바꾼 순서는 '저장'을 눌러야 시트에 반영된다.
@@ -81,7 +81,7 @@ export function CourseOutline({ course, outline: outlineState, selectedTaskId, o
         )}
       </div>
 
-      {!draft && <SyllabusLink course={course} />}
+      {!draft && <CourseDocs course={course} />}
 
       {saveError && <p className="text-sm text-destructive">순서를 저장하지 못했어요. ({saveError})</p>}
 

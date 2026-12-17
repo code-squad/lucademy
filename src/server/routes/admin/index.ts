@@ -2,6 +2,7 @@
 import { Router } from 'express'
 import { requireAdmin } from '../../middlewares/require-admin.ts'
 import { coursesRouter } from './courses.ts'
+import { noticesRouter } from './notices.ts'
 import { adminSessionRouter } from './session.ts'
 import { stepsRouter } from './steps.ts'
 import { tasksRouter } from './tasks.ts'
@@ -15,4 +16,5 @@ adminRouter.use(requireAdmin)
 adminRouter.use('/courses', coursesRouter)
 adminRouter.use('/steps', stepsRouter)
 adminRouter.use('/tasks', tasksRouter)
+adminRouter.use('/notices', noticesRouter)
 adminRouter.use('/users', usersRouter)

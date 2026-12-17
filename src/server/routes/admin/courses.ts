@@ -1,8 +1,10 @@
 // /api/admin/courses
 import { Router } from 'express'
 import { type CourseUpdate, type OutlineOrder, SYLLABUS_MAX_LENGTH } from '../../../shared/models/index.ts'
-import { createCourse, createStep, getCourse, getOutline, listCourses, reorderOutline, updateCourse } from '../../repositories/index.ts'
-import { isText } from '../../utils/index.ts'
+import {
+  createCourse, createNotice, createStep, getCourse, getOutline, listCourses, listNotices, reorderOutline, updateCourse,
+} from '../../repositories/index.ts'
+import { isText, readNoticeInput } from '../../utils/index.ts'
 
 export const coursesRouter = Router()
 
@@ -85,6 +87,24 @@ coursesRouter.post('/:id/steps', async (req, res) => {
   if (!course) return void res.status(404).json({ error: '코스를 찾을 수 없습니다.' })
 
   res.status(201).json(await createStep({ courseId: course.id, title: title.trim() }))
+})
+
+// 코스의 공지 목록: 고정 공지 먼저, 그다음 최근 것부터
+coursesRouter.get('/:id/notices', async (req, res) => {
+  const course = await getCourse(req.params.id)
+  if (!course) return void res.status(404).json({ error: '코스를 찾을 수 없습니다.' })
+  res.json(await listNotices(course.id))
+})
+
+// 공지 쓰기: title은 꼭, content·pinned는 선택
+coursesRouter.post('/:id/notices', async (req, res) => {
+  const input = readNoticeInput(req.body, true)
+  if ('error' in input) return void res.status(400).json({ error: input.error })
+  const course = await getCourse(req.params.id)
+  if (!course) return void res.status(404).json({ error: '코스를 찾을 수 없습니다.' })
+
+  const { title = '', content = '', pinned = false } = input.value
+  res.status(201).json(await createNotice(course.id, { title, content, pinned }))
 })
 
 // 목차 순서 변경: 스텝과 태스크의 순서를 한 번에 저장한다 (태스크는 같은 스텝 안에서만 움직인다)

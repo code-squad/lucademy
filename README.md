@@ -45,7 +45,7 @@ src/
 │   │   ├── pages/           #     화면 단위. 폴더 모양 = 주소 모양
 │   │   │   ├── AdminLoginPage      # /a/login
 │   │   │   ├── CourseListPage      # /a
-│   │   │   ├── courses/            # /a/courses/... (코스·강의계획서·스텝·태스크 추가·수정)
+│   │   │   ├── courses/            # /a/courses/... (코스·강의계획서·공지사항·스텝·태스크 추가·수정)
 │   │   │   └── users/              # /a/users, /a/users/new
 │   │   ├── components/      #     관리자 전용 컴포넌트 (layout · course · outline · content · task · user)
 │   │   ├── api/             #     서버 호출 → /api/admin/... (401이면 관리자 로그인 화면으로)
@@ -119,7 +119,7 @@ npm run setup:google
 1. gcloud 설치 확인 → 없으면 Mac/Windows 설치 방법을 보여주고 종료
 2. 브라우저에서 구글 로그인
 3. 클라우드 프로젝트 생성 → Sheets API 켜기 → 서비스 계정·키 발급 → `.env` 저장
-4. 스프레드시트 주소 입력 → 서비스 계정 이메일을 **편집자**로 공유 → 연결 확인 (`courses`·`steps`·`tasks`·`users` 탭 생성)
+4. 스프레드시트 주소 입력 → 서비스 계정 이메일을 **편집자**로 공유 → 연결 확인 (`courses`·`steps`·`tasks`·`notices`·`users` 탭 생성)
 5. 관리자 아이디·비밀번호 입력 → `.env`의 `ADMIN_ID`, `ADMIN_PASSWORD`에 저장 (비밀번호는 입력해도 화면에 보이지 않는다)
 
 - 이미 구글 설정이 있으면 다시 할지 묻는다. 아니라고 하면 구글 단계는 건너뛰고, 새로 생긴 시트 탭(예: `users`)만 추가한 뒤 관리자 계정 단계로 간다. 관리자 계정을 나중에 바꾸고 싶을 때도 이렇게 다시 실행하면 된다.
@@ -147,7 +147,7 @@ npm run setup:google
 ```bash
 npm run try
 ```
-시트에 `courses`, `steps`, `tasks`, `users` 탭이 생기고 예시 데이터가 한 줄씩 들어가면 성공.
+시트에 `courses`, `steps`, `tasks`, `notices`, `users` 탭이 생기고 예시 데이터가 한 줄씩 들어가면 성공.
 이미 있는 탭과 데이터는 그대로 두고, 없는 탭과 컬럼만 추가한다. 시트의 컬럼 순서는 바꿔도 된다.
 
 ## 실행
@@ -273,6 +273,11 @@ API도 화면처럼 둘로 나눈다.
 | PATCH | `/api/admin/courses/:id` | 코스 정보 수정 (`title`, `description`, `status`, `syllabus` 중 보낸 것만 바뀜. `syllabus`는 강의계획서 마크다운, 45,000자까지, `''`이면 지움) |
 | GET | `/api/admin/courses/:id/steps` | 코스 목차 (스텝 목록 + 각 스텝의 `tasks`) |
 | POST | `/api/admin/courses/:id/steps` | 스텝 추가 (`title`, 목차 맨 끝에 붙음) |
+| GET | `/api/admin/courses/:id/notices` | 코스의 공지 목록 (고정 먼저, 최근 것부터) |
+| POST | `/api/admin/courses/:id/notices` | 공지 쓰기 (`title` 필수 100자까지, `content`(마크다운 45,000자까지)·`pinned`(true/false) 선택) |
+| GET | `/api/admin/notices/:id` | 공지 하나 |
+| PATCH | `/api/admin/notices/:id` | 공지 수정 (`title`, `content`, `pinned` 중 보낸 것만 바뀜, `updatedAt` 갱신) |
+| DELETE | `/api/admin/notices/:id` | 공지 삭제 (시트에서 행을 지움, 되돌릴 수 없음) |
 | PUT | `/api/admin/courses/:id/order` | 목차 순서 변경 (`{ steps: [{ id, taskIds }] }`, 코스의 모든 스텝·태스크를 순서대로) |
 | PATCH | `/api/admin/steps/:id` | 스텝 수정 (`title`) |
 | POST | `/api/admin/steps/:id/tasks` | 태스크 추가 (`title` 필수, `content` 선택, 스텝 맨 끝에 붙음) |

@@ -27,6 +27,9 @@ export const taskPath = (courseId: string, taskId: string) => `${coursePath(cour
 export const courseNewPath = () => `${ADMIN_BASE}/courses/new`
 export const courseEditPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/edit`
 export const syllabusEditPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/syllabus`
+export const noticesPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/notices`
+export const noticeNewPath = (courseId: string) => `${noticesPath(courseId)}/new`
+export const noticeEditPath = (courseId: string, noticeId: string) => `${noticesPath(courseId)}/${e(noticeId)}/edit`
 export const stepNewPath = (courseId: string) => `${ADMIN_BASE}/courses/${e(courseId)}/steps/new`
 export const stepEditPath = (courseId: string, stepId: string) =>
   `${ADMIN_BASE}/courses/${e(courseId)}/steps/${e(stepId)}/edit`

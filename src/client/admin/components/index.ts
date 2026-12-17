@@ -4,7 +4,8 @@
 // outline/  코스의 목차 (스텝·태스크 목록, 순서 변경)
 // content/  스텝·태스크 추가·수정 화면
 // task/     목차에서 고른 태스크의 내용 패널
-// syllabus/ 코스의 강의계획서 (목차 위의 바로가기 줄)
+// course-docs/ 코스에 딸린 문서 바로가기 (목차 위의 강의계획서 · 공지사항 줄)
+// notice/   공지사항 (목록 · 쓰기·수정 폼)
 // user/     수강생 계정 (표 · 선택 막대 · 명단으로 여러 명 만들기 · 만든 결과)
 export * from '../../common/components/index.ts'
 export * from './layout/Layout.tsx'
@@ -16,7 +17,9 @@ export * from './outline/CourseOutline.tsx'
 export * from './outline/OutlineSkeleton.tsx'
 export * from './content/ContentFormView.tsx'
 export * from './task/TaskView.tsx'
-export * from './syllabus/SyllabusLink.tsx'
+export * from './course-docs/CourseDocs.tsx'
+export * from './notice/NoticeList.tsx'
+export * from './notice/NoticeForm.tsx'
 export * from './user/UserTable.tsx'
 export * from './user/UserBulkForm.tsx'
 export * from './user/UserBulkResult.tsx'

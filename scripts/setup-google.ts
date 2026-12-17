@@ -4,7 +4,7 @@
 // 1. gcloud 설치 확인 (없으면 설치 방법 안내)
 // 2. 구글 로그인 (브라우저에서 직접 로그인)
 // 3. 클라우드 프로젝트 생성 → Sheets API 켜기 → 서비스 계정 생성 → 키 발급
-// 4. .env에 값 저장 → 시트 공유 안내 → 연결 확인 (시트에 courses / steps / tasks / users 탭을 만든다)
+// 4. .env에 값 저장 → 시트 공유 안내 → 연결 확인 (시트에 courses / steps / tasks / notices / users 탭을 만든다)
 // 5. 관리자 아이디·비밀번호를 물어 .env에 저장 (ADMIN_ID, ADMIN_PASSWORD)
 //
 // 구글 설정이 이미 있으면 그 단계는 건너뛰고, 시트 탭만 맞춘 뒤 관리자 계정 단계로 간다.
@@ -275,7 +275,7 @@ async function connectSheet(email: string) {
   }
 }
 
-/** 시트에 만드는 탭 이름들 (courses / steps / tasks / users) */
+/** 시트에 만드는 탭 이름들 (courses / steps / tasks / notices / users) */
 async function tableNames() {
   const { TABLES } = await import('../src/server/db/sheets.ts')
   return Object.keys(TABLES).join(' / ')
