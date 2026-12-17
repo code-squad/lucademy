@@ -4,3 +4,5 @@ node_modules
 .DS_Store
 dist
 .claude
+# create-lucademy 패키지를 만들 때 생기는 템플릿 복사본
+packages/create-lucademy/template

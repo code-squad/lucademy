@@ -95,6 +95,7 @@ src/
 
 - `scripts/try-sheets.ts`: 시트 연결 확인용 스크립트 (예시 데이터 추가, `npm run try`)
 - `scripts/setup-google.ts`: 구글 클라우드·시트 자동 설정
+- `packages/create-lucademy/`: 이 저장소를 템플릿으로 내보내는 npm 패키지 `@codesquad/create-lucademy` (아래 "npm으로 템플릿 내보내기")
 - `netlify.toml`, `netlify/functions/api.ts`: Netlify 배포 설정 · Express 앱을 감싼 API 함수 (아래 "Netlify 배포")
 
 ## 디자인 규칙
@@ -208,6 +209,31 @@ Netlify 사이트 설정 → **Environment variables**에 `.env`와 같은 이�
 - **시트 읽기 한도**: 구글 시트 API는 서비스 계정 하나당 분당 60번 읽기가 한도다. 지금은 화면 하나에 시트를 4번쯤 읽으므로, 사람이 몰리면 429 오류가 날 수 있다.
 - **함수 크기**: 구글 API는 시트만 담은 `@googleapis/sheets`를 써서 함수 묶음이 2MB쯤이다. 전체 `googleapis`(34MB)는 쓰지 않는다. 다른 구글 API가 필요하면 그 API만 담은 `@googleapis/<이름>` 패키지를 추가한다.
 
+## npm으로 템플릿 내보내기
+이 저장소는 npm 패키지 `@codesquad/create-lucademy`로도 나간다. 받는 사람은 아래 한 줄로 같은 프로젝트를 새 폴더에 만든다.
+```bash
+npm create @codesquad/lucademy@latest my-lms
+```
+
+패키지는 `packages/create-lucademy/`에 있다. 템플릿을 따로 관리하지 않는다: `npm publish`(또는 `npm pack`) 직전에 `scripts/build-template.js`가 저장소의 지금 파일을 `template/`으로 복사한다.
+- git이 관리하는 파일만 담는다(`.env`, `node_modules`, `dist`, `.claude`, `packages/`는 빠진다). `.env.example`은 담는다.
+- npm이 `.gitignore`를 빼 버리므로 `_gitignore`로 담았다가 만들 때 되돌린다.
+- 만들 때 `package.json`의 `name`을 폴더 이름으로 바꾼다.
+
+### 내보내는 순서
+1. 바꾼 내용을 모두 커밋한다(커밋하지 않은 새 파일도 템플릿에 들어가므로, 깨끗한 상태에서 내보낸다).
+2. `packages/create-lucademy/package.json`의 `version`을 올린다(같은 버전은 다시 올릴 수 없다).
+3. 담길 파일을 확인한다:
+   ```bash
+   cd packages/create-lucademy
+   npm pack --dry-run
+   ```
+4. npm에 로그인하고 내보낸다. npmjs.com의 `codesquad` 조직 멤버여야 한다. 조직 패키지라도 `publishConfig.access`가 `public`이라 공개로 나간다.
+   ```bash
+   npm login
+   npm publish
+   ```
+
 ## API
 API도 화면처럼 둘로 나눈다.
 - **사용자 화면용** `/api/...` (`routes/user/`): 코스 목록은 누구나 본다(공개(published) 코스만). 수강생 로그인은 `/api/session`.
@@ -248,3 +274,7 @@ API도 화면처럼 둘로 나눈다.
 curl -c cookie.txt -H 'Content-Type: application/json' -d '{"id":"관리자아이디","password":"비밀번호"}' localhost:8787/api/admin/session
 curl -b cookie.txt localhost:8787/api/admin/courses
 ```
+
+## 라이선스
+
+[MIT](LICENSE)
