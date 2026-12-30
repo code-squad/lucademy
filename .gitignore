@@ -3,6 +3,9 @@ node_modules
 *.log
 .DS_Store
 dist
-.claude
+# AI용 문서만 올리고 나머지 .claude 파일(개인 설정)은 올리지 않는다
+.claude/*
+!.claude/CLAUDE.md
+!.claude/docs/
 # create-lucademy 패키지를 만들 때 생기는 템플릿 복사본
 packages/create-lucademy/template
